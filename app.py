@@ -453,6 +453,12 @@ def social_login(provider, pid, email, name, avatar):
             d.execute("UPDATE users SET role='admin' WHERE id=?", (new_id,))
         d.commit()
         row = d.execute("SELECT * FROM users WHERE id=?", (new_id,)).fetchone()
+
+    if email and email.lower() in ADMIN_EMAILS:
+        d.execute("UPDATE users SET role='admin' WHERE id=?", (row["id"],))
+        d.commit()
+        row = d.execute("SELECT * FROM users WHERE id=?", (row["id"],)).fetchone()
+
     session.permanent = True
     session["uid"] = row["id"]
 
