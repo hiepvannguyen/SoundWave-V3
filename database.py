@@ -16,7 +16,12 @@ class HybridRow(dict):
 
 
 def hybrid_row_factory(cursor):
-    names = [column.name for column in cursor.description]
+    description = cursor.description
+
+    if description is None:
+        return None
+
+    names = [column.name for column in description]
 
     def make_row(values):
         return HybridRow(names, values)
