@@ -1232,7 +1232,7 @@ def admin_analytics():
              "accounts": one("SELECT COUNT(*) FROM users")},
         daily=series, hours=hours, users=users,
         top_tracks=_rows("SELECT title, artist, COUNT(*) plays, COUNT(DISTINCT user_id) listeners, COALESCE(SUM(seconds),0) secs "
-                         "FROM plays WHERE started>=? GROUP BY key ORDER BY plays DESC LIMIT 10", (since,)),
+                         "FROM plays WHERE started>=? GROUP BY key, title, artist ORDER BY plays DESC LIMIT 10", (since,)),
         top_artists=_rows("SELECT artist, COUNT(*) plays, COUNT(DISTINCT user_id) listeners FROM plays "
                           "WHERE started>=? AND artist<>'' GROUP BY artist ORDER BY plays DESC LIMIT 10", (since,)),
         genres=_rows("SELECT genre, COUNT(*) plays FROM plays WHERE started>=? AND genre<>'' GROUP BY genre ORDER BY plays DESC", (since,)),
