@@ -1,0 +1,52 @@
+.env
+.env.*
+!.env.example
+
+venv/
+.venv/
+demucs-env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+*.backup
+*.backup*
+*.bak
+
+desktop/node_modules/
+desktop/dist/
+
+.DS_Store
+Thumbs.db
+
+# Local application secrets and database
+data/secret.key
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+static/*.backup
+static/*.backup*
+static/*.backup
+static/*.backup*
+
+# Generated Karaoke files and temporary uploads
+data/karaoke/
+*.upload
+
+# Electron generated files
+desktop/node_modules/
+desktop/dist/
+
+# SoundWave V3 local data and backups
+data/
+backup-before-*/
+app.py.before-db-init
+desktop/node_modules/
+desktop/dist/
+desktop/out/

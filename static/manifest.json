@@ -1,0 +1,12 @@
+{
+  "name": "SoundWave",
+  "short_name": "SoundWave",
+  "description": "Nghe nhạc online, xem MV, tìm hiểu nghệ sĩ và tách beat karaoke",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0b10",
+  "theme_color": "#0b0b10",
+  "icons": [
+    { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

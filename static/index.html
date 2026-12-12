@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SoundWave</title>
+<meta name="theme-color" content="#0b0b10">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/extras.css">
+<link rel="stylesheet" href="/static/create.css">
+<link rel="stylesheet" href="/static/spotify.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@400;700&family=Bebas+Neue&family=Dancing+Script:wght@700&family=Lobster&family=Monoton&family=Orbitron:wght@700&family=Oswald:wght@700&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@700&display=swap">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="tb-l">
+      <button id="tb-menu" class="tb-ic hidden" title="Menu">···</button>
+      <button id="tb-back" class="tb-ic" title="Quay lại">‹</button><button id="tb-fwd" class="tb-ic" title="Tiến tới">›</button>
+      <a id="tb-home" class="tb-home" href="#/" title="Trang chủ"><i data-ic="home"></i></a>
+    </div>
+    <div class="searchbox"><span class="sb-i"><i data-ic="search"></i></span><input id="q" placeholder="Bạn muốn phát gì?" autocomplete="off"><a class="sb-browse" href="#/search" title="Duyệt tìm"><i data-ic="browse"></i></a></div>
+    <div class="tb-r"><div id="userbox"></div><div id="winctl" class="winctl hidden"><button id="wc-min" title="Thu nhỏ">─</button><button id="wc-max" title="Phóng to">▢</button><button id="wc-x" title="Đóng">✕</button></div></div>
+  </header>
+
+  <aside id="side">
+    <section class="sd-card" id="sd-nav"><nav>
+      <a href="#/" data-nav="home"><i data-ic="home"></i>Trang chủ</a>
+      <a href="#/search" data-nav="search"><i data-ic="search"></i>Tìm kiếm</a>
+      <a href="#/karaoke" data-nav="karaoke"><span class="em">🎤</span>Karaoke</a>
+      <a href="#/mood" data-nav="mood"><span class="em">🎬</span>Tâm trạng &amp; Phim</a>
+      <a href="#/studio" data-nav="studio"><span class="em">🎛</span>Studio làm nhạc</a>
+      <a href="#/cover" data-nav="cover"><span class="em">🎨</span>Vẽ bìa &amp; Art</a>
+    </nav></section>
+    <section class="sd-card" id="sd-lib">
+      <div class="lib-h"><a href="#/library" class="lib-t"><i data-ic="library"></i>Thư viện</a><span><button id="lib-add" title="Tạo mới">＋</button><button id="lib-exp" title="Mở rộng / thu gọn"><i data-ic="full"></i></button></span></div>
+      <div class="lib-chips" id="lib-chips"><button data-f="all" class="on">Tất cả</button><button data-f="track">Bài hát</button><button data-f="artist">Nghệ sĩ</button></div>
+      <div class="lib-s"><label><i data-ic="search"></i><input id="lib-q" placeholder="Tìm trong thư viện" autocomplete="off"></label><button id="lib-sort" title="Đổi cách sắp xếp">Gần đây ☰</button></div>
+      <div class="lib-list" id="lib-list"></div>
+    </section>
+    <div class="side-foot" id="net"></div>
+  </aside>
+
+  <main id="main"><section id="view"></section></main>
+
+  <aside id="rp" class="hidden">
+    <div class="rp-h"><div class="rp-tabs" id="rp-tabs"><button data-rp="np" class="on">Đang phát</button><button data-rp="q">Hàng chờ</button></div><button id="rp-x" title="Đóng">✕</button></div>
+    <div class="rp-body" id="rp-body"></div>
+  </aside>
+
+  <footer id="player">
+    <div class="p-track" id="p-track"></div>
+    <div class="p-center">
+      <div class="p-btns">
+        <button id="b-shuffle" title="Trộn bài"><i data-ic="shuffle"></i></button>
+        <button id="b-prev" title="Bài trước"><i data-ic="prev"></i></button>
+        <button id="b-play" class="big" title="Phát / Tạm dừng (Space)"><i data-ic="play"></i></button>
+        <button id="b-next" title="Bài sau"><i data-ic="next"></i></button>
+        <button id="b-repeat" title="Lặp lại"><i data-ic="repeat"></i></button>
+      </div>
+      <div class="p-bar"><span id="t-cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="t-dur">0:00</span></div>
+    </div>
+    <div class="p-right">
+      <button id="b-mode" class="chip-btn" title="Chế độ karaoke" hidden>🎤 Karaoke</button>
+      <button id="b-lyr" title="Lời bài hát"><i data-ic="lyrics"></i></button>
+      <button id="b-rp" title="Chế độ xem Đang phát"><i data-ic="nowplaying"></i></button>
+      <button id="b-q" title="Hàng chờ"><i data-ic="queue"></i><b id="q-badge" class="badge hidden"></b></button>
+      <button id="b-dev" title="Kết nối thiết bị / Bluetooth"><i data-ic="device"></i></button>
+      <button id="b-mute" title="Tắt tiếng"><i data-ic="volume"></i></button><input type="range" id="vol" min="0" max="100" value="80">
+      <button id="b-mini" title="Trình phát nhỏ"><i data-ic="mini"></i></button>
+      <button id="b-np" title="Toàn màn hình"><i data-ic="full"></i></button>
+    </div>
+  </footer>
+
+  <nav id="tabbar">
+    <a href="#/" data-nav="home"><i>⌂</i>Trang chủ</a>
+    <a href="#/search" data-nav="search"><i>⌕</i>Tìm</a>
+    <a href="#/library" data-nav="library"><i>♫</i>Thư viện</a>
+    <a href="#/create" data-nav="create"><i>✨</i>Sáng tạo</a>
+  </nav>
+</div>
+
+<div id="np" class="hidden">
+  <div class="np-bg" id="np-bg"></div>
+  <canvas id="fx"></canvas>
+  <div class="np-head"><button id="np-close">⌄</button><div class="np-tabs" id="np-tabs">
+    <button data-tab="lyrics" class="on">Lời bài hát</button>
+    <button data-tab="karaoke">🎤 Karaoke</button>
+    <button data-tab="vibe">✨ Phong cách</button>
+    <button data-tab="fashion">👗 Thời trang</button>
+    <button data-tab="movie">🎬 Phim hợp mood</button>
+    <button data-tab="mv">Video MV</button>
+    <button data-tab="social">Mạng xã hội</button>
+    <button data-tab="artist">Nghệ sĩ</button>
+  </div></div>
+  <div class="np-body">
+    <div class="np-left"><div class="bookwrap"><div class="vinyl"></div><div class="book" id="book"><div class="pg back"><img id="np-cover-b" alt=""></div><div class="pg front"><img id="np-cover" alt=""><i class="pback"></i></div></div></div><h2 id="np-title"></h2><p id="np-artist"></p>
+      <div class="np-actions"><button id="np-like">♡ Thích</button><button id="np-prev">⏮</button><button id="np-play" class="big">▶</button><button id="np-next">⏭</button></div>
+      <input type="range" id="np-seek" min="0" max="1000" value="0"></div>
+    <div class="np-right" id="np-pane"></div>
+  </div>
+</div>
+
+<div id="yt-box" class="hidden"><div class="yt-head"><span>▶ Video YouTube (phát đủ bài)</span><button id="yt-x" title="Dùng bản nghe thử 30s">×</button></div><div class="yt-wrap"><div id="yt-frame"></div></div></div>
+<div id="modal" class="hidden"></div>
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+<script src="/static/fx.js"></script>
+<script src="/static/extras.js"></script>
+<script src="/static/search.js"></script>
+<script src="/static/studio-engine.js"></script>
+<script src="/static/studio.js"></script>
+<script src="/static/studio-audio.js"></script>
+<script src="/static/cover.js"></script>
+<script src="/static/create.js"></script>
+<script src="/static/shell.js"></script>
+</body>
+</html>
