@@ -11,7 +11,7 @@ body.finding #p-track .t span::after{content:" · đang tìm bản đầy đủ�
 
 /* bia bai hat dang sach: hover mo bia, vao theo tung trang */
 .hscroll{perspective:1300px}
-.hscroll .card{animation:pageIn .65s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--i,0)*55ms)}
+.hscroll .card{animation:none}.hscroll .card:nth-child(-n+8){animation:pageIn .65s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--i,0)*55ms)}
 @keyframes pageIn{from{opacity:0;transform:rotateY(-75deg) translateX(-18px);transform-origin:left center}to{opacity:1;transform:none}}
 .card:not(.art) .im{overflow:visible;background:linear-gradient(90deg,#d9d0b6,#f3ecd8);perspective:700px;border-radius:4px 10px 10px 4px}
 .card:not(.art) .im img{border-radius:4px 10px 10px 4px;transform-origin:left center;transition:transform .55s cubic-bezier(.3,.7,.2,1),box-shadow .4s;box-shadow:inset 5px 0 8px -4px #000a,3px 4px 10px #0006;position:relative}
@@ -37,8 +37,8 @@ body.finding #p-track .t span::after{content:" · đang tìm bản đầy đủ�
 body[data-genre=hiphop] .vinyl,body[data-genre=jazz] .vinyl,body[data-genre=lofi] .vinyl,body[data-genre=rnb] .vinyl,body[data-genre=classical] .vinyl{display:block}
 body.paused .vinyl{animation-play-state:paused}
 @keyframes spin{to{transform:rotate(360deg)}}
-.np-bg{animation:bgdrift 22s ease-in-out infinite alternate;background-blend-mode:normal}
-@keyframes bgdrift{from{transform:scale(1.3) rotate(0)}to{transform:scale(1.55) rotate(6deg) translateX(2%)}}
+.np-bg{animation:none;background-blend-mode:normal}
+
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .p-track img{animation:pageInSm .5s cubic-bezier(.3,.7,.2,1);transform-origin:left center}
 @keyframes pageInSm{from{transform:perspective(500px) rotateY(-80deg);opacity:0}}
