@@ -330,15 +330,76 @@ async function viewHome() {
   if (h.artists.length) html += `<h2 class="sec">Nghệ sĩ đang hot</h2>${artistCards(h.artists)}`;
   $('#home-body').innerHTML = html || emptyBox('🎧', 'Chưa tải được nhạc');
 }
+
 let searchTimer;
+let searchController = null;
+let searchRequestId = 0;
+
+function cancelSearchRequest() {
+  clearTimeout(searchTimer);
+  if (searchController) {
+    searchController.abort();
+    searchController = null;
+  }
+  searchRequestId++;
+}
+
 async function viewSearch(q) {
-  view.innerHTML = q ? loading() : `<h2 class="sec">Duyệt theo thể loại</h2><div class="chips">${GENRES.map(g => `<a class="chip" href="#/search/${encodeURIComponent(g)}">${g}</a>`).join('')}</div>${emptyBox('🔎', 'Tìm bài hát, nghệ sĩ', 'Gõ vào ô tìm kiếm phía trên.')}`;
+  clearTimeout(searchTimer);
+
+  if (searchController) {
+    searchController.abort();
+    searchController = null;
+  }
+
+  const requestId = ++searchRequestId;
+
+  view.innerHTML = q
+    ? loading()
+    : `<h2 class="sec">Duyệt theo thể loại</h2><div class="chips">${GENRES.map(g => `<a class="chip" href="#/search/${encodeURIComponent(g)}">${g}</a>`).join('')}</div>${emptyBox('🔎', 'Tìm bài hát, nghệ sĩ', 'Gõ vào ô tìm kiếm phía trên.')}`;
+
   if (!q) return;
+
+  const controller = new AbortController();
+  searchController = controller;
+
   try {
-    const r = await api('/api/search?q=' + encodeURIComponent(q)); if (decodeURIComponent((location.hash.split('/')[2] || '')) !== q) return;
-    view.innerHTML = `<h2 class="sec">Kết quả cho “${esc(q)}”</h2>` + (r.artists.length ? `<h2 class="sec" style="font-size:18px">Nghệ sĩ</h2>${artistCards(r.artists)}` : '') +
-      (r.tracks.length ? `<h2 class="sec" style="font-size:18px">Bài hát</h2>${trackRows(r.tracks)}` : emptyBox('😕', 'Không tìm thấy bài hát nào'));
-  } catch { view.innerHTML = emptyBox('📡', 'Không tìm kiếm được', 'Kiểm tra kết nối mạng.'); }
+    const r = await api(
+      '/api/search?q=' + encodeURIComponent(q),
+      { signal: controller.signal }
+    );
+
+    if (requestId !== searchRequestId) return;
+
+    const currentQ = decodeURIComponent(
+      (location.hash.split('/')[2] || '')
+    );
+
+    if (currentQ !== q) return;
+
+    view.innerHTML =
+      `<h2 class="sec">Kết quả cho “${esc(q)}”</h2>` +
+      (r.artists.length
+        ? `<h2 class="sec" style="font-size:18px">Nghệ sĩ</h2>${artistCards(r.artists)}`
+        : '') +
+      (r.tracks.length
+        ? `<h2 class="sec" style="font-size:18px">Bài hát</h2>${trackRows(r.tracks)}`
+        : emptyBox('😕', 'Không tìm thấy bài hát nào'));
+
+  } catch (e) {
+    if (e.name === 'AbortError' || requestId !== searchRequestId) return;
+
+    view.innerHTML = emptyBox(
+      '📡',
+      'Không tìm kiếm được',
+      'Kiểm tra kết nối mạng.'
+    );
+
+  } finally {
+    if (requestId === searchRequestId) {
+      searchController = null;
+    }
+  }
 }
 async function viewArtist(src, id) {
   view.innerHTML = loading();
@@ -442,6 +503,7 @@ async function onUser(u) {
 /* ---------------- router + events ---------------- */
 function route() {
   const h = location.hash || '#/', parts = h.slice(2).split('?')[0].split('/'), p = parts[0] || 'home';
+  if (p !== 'search') cancelSearchRequest();
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (p === 'artist' || p === 'album' ? '' : p)));
   $('#main').scrollTo(0, 0);
   if (p !== 'search' && document.activeElement !== $('#q')) $('#q').value = '';

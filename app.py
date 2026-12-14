@@ -12,6 +12,8 @@ import socket
 import subprocess
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
+
 import time
 import urllib.parse
 import uuid
@@ -585,24 +587,58 @@ def add_history():
 _cache = {}
 _cache_lock = threading.Lock()
 
+API_POOL = ThreadPoolExecutor(
+    max_workers=4,
+    thread_name_prefix="soundwave-api"
+)
+
+
 
 def jget(url, params=None, ttl=300):
     k = url + "?" + json.dumps(params or {}, sort_keys=True)
     now = time.time()
+
     with _cache_lock:
         hit = _cache.get(k)
+
         if hit and now - hit[0] < ttl:
             return hit[1]
+
+        # Dọn các mục đã hết hạn khi cache lớn
+        if len(_cache) > 800:
+            expired = [
+                key for key, value in _cache.items()
+                if now - value[0] >= 3600
+            ]
+
+            for key in expired:
+                _cache.pop(key, None)
+
+            # Nếu vẫn quá lớn, loại bỏ các mục cũ nhất
+            if len(_cache) > 800:
+                oldest = sorted(
+                    _cache,
+                    key=lambda key: _cache[key][0]
+                )
+
+                for key in oldest[:len(_cache) - 700]:
+                    _cache.pop(key, None)
+
     try:
-        r = requests.get(url, params=params, headers=UA, timeout=10)
+        r = requests.get(
+            url,
+            params=params,
+            headers=UA,
+            timeout=10
+        )
         data = r.json() if r.status_code == 200 else None
     except Exception:
         data = None
+
     if data is not None:
         with _cache_lock:
-            if len(_cache) > 800:
-                _cache.clear()
             _cache[k] = (now, data)
+
     return data
 
 
@@ -653,24 +689,38 @@ def compact(lst):
 
 @app.get("/api/home")
 def home():
-    ch = jget(f"{DZ}/chart/0", ttl=900) or {}
+    f_dz = API_POOL.submit(jget, f"{DZ}/chart/0", None, 900)
+    f_au = API_POOL.submit(jget, f"{AU}/tracks/trending", AUQ, 900)
+
+    ch = f_dz.result() or {}
+    tr = f_au.result() or {}
+
     dz = compact(dz_track(t) for t in (ch.get("tracks") or {}).get("data", []))
     arts = [dz_artist_card(a) for a in (ch.get("artists") or {}).get("data", [])]
-    tr = jget(f"{AU}/tracks/trending", AUQ, ttl=900) or {}
     au = compact(au_track(t) for t in tr.get("data", [])[:20])
-    return jsonify(deezer=dz, audius=au, artists=arts, genres=list(GENRES.keys()))
 
+    return jsonify(deezer=dz, audius=au, artists=arts, genres=list(GENRES.keys()))
 
 @app.get("/api/search")
 def search():
     q = (request.args.get("q") or "").strip()
     if not q:
         return jsonify(tracks=[], artists=[])
-    d = jget(f"{DZ}/search", {"q": q, "limit": 25}, ttl=300) or {}
-    a = jget(f"{DZ}/search/artist", {"q": q, "limit": 8}, ttl=300) or {}
-    s = jget(f"{AU}/tracks/search", {**AUQ, "query": q}, ttl=300) or {}
-    tracks = compact(dz_track(t) for t in d.get("data", [])) + compact(au_track(t) for t in s.get("data", [])[:12])
-    return jsonify(tracks=tracks, artists=[dz_artist_card(x) for x in a.get("data", [])])
+
+    f_tracks = API_POOL.submit(jget, f"{DZ}/search", {"q": q, "limit": 25}, 300)
+    f_artists = API_POOL.submit(jget, f"{DZ}/search/artist", {"q": q, "limit": 8}, 300)
+    f_audius = API_POOL.submit(jget, f"{AU}/tracks/search", {**AUQ, "query": q}, 300)
+
+    d = f_tracks.result() or {}
+    a = f_artists.result() or {}
+    s = f_audius.result() or {}
+
+    tracks = compact(dz_track(t) for t in d.get("data", []))
+    tracks += compact(au_track(t) for t in s.get("data", [])[:12])
+
+    artists = [dz_artist_card(x) for x in a.get("data", [])]
+
+    return jsonify(tracks=tracks, artists=artists)
 
 
 def wiki_bio(name):
@@ -1290,34 +1340,112 @@ def _hl(q, *names):
     out.sort(key=lambda s: (not insights.norm(s).startswith(ql), len(s)))
     return out
 
-
 @app.get("/api/suggest")
 def suggest():
     q = (request.args.get("q") or "").strip()[:80]
-    if not q:  # o tim kiem trong: goi y thinh hanh
-        ch = jget(f"{DZ}/chart/0", ttl=900) or {}
-        return jsonify(q="", trending=True,
-                       artists=[dz_artist_card(a) for a in (ch.get("artists") or {}).get("data", [])[:6]],
-                       tracks=compact(dz_track(t) for t in (ch.get("tracks") or {}).get("data", []))[:6],
-                       albums=[], terms=[], genres=[])
-    d = jget(f"{DZ}/search/autocomplete", {"q": q, "limit": 6}, ttl=300) or {}
-    if not (d.get("tracks") or {}).get("data"):  # du phong khi autocomplete khong tra du lieu
-        d2 = jget(f"{DZ}/search", {"q": q, "limit": 8}, ttl=300) or {}
-        d.setdefault("tracks", {})["data"] = d2.get("data", [])
-    arts = [dz_artist_card(x) for x in (d.get("artists") or {}).get("data", [])[:5]]
-    albs = [{"id": x["id"], "title": x.get("title", ""), "artist": (x.get("artist") or {}).get("name", ""),
-             "cover": x.get("cover_medium") or x.get("cover_big")} for x in (d.get("albums") or {}).get("data", [])[:4]]
-    dzt = (d.get("tracks") or {}).get("data", [])
-    tracks = compact(dz_track(t) for t in dzt)[:6]
-    au = jget(f"{AU}/tracks/search", {**AUQ, "query": q}, ttl=300) or {}
-    tracks += compact(au_track(t) for t in au.get("data", [])[:3])
-    au_u = jget(f"{AU}/users/search", {**AUQ, "query": q}, ttl=300) or {}
-    arts += [au_artist_card(u) for u in au_u.get("data", [])[:2] if u.get("id")]
-    terms = _hl(q, *[a["name"] for a in arts], *[t.get("title_short") or t.get("title") for t in dzt],
-                *[a["title"] for a in albs])[:6]
-    gl = [g for g in GENRES if q.lower() in g.lower()][:3]
-    return jsonify(q=q, artists=arts, tracks=tracks, albums=albs, terms=terms, genres=gl)
 
+    if not q:
+        ch = jget(f"{DZ}/chart/0", ttl=900) or {}
+        return jsonify(
+            q="",
+            trending=True,
+            artists=[
+                dz_artist_card(a)
+                for a in (ch.get("artists") or {}).get("data", [])[:6]
+            ],
+            tracks=compact(
+                dz_track(t)
+                for t in (ch.get("tracks") or {}).get("data", [])
+            )[:6],
+            albums=[],
+            terms=[],
+            genres=[]
+        )
+
+    # Chạy song song Deezer và Audius
+    f_dz = API_POOL.submit(
+        jget,
+        f"{DZ}/search/autocomplete",
+        {"q": q, "limit": 6},
+        300
+    )
+
+    f_au = API_POOL.submit(
+        jget,
+        f"{AU}/tracks/search",
+        {**AUQ, "query": q},
+        300
+    )
+
+    f_au_users = API_POOL.submit(
+        jget,
+        f"{AU}/users/search",
+        {**AUQ, "query": q},
+        300
+    )
+
+    d = f_dz.result() or {}
+    au = f_au.result() or {}
+    au_u = f_au_users.result() or {}
+
+    # Giữ chức năng tìm kiếm dự phòng của Deezer
+    if not (d.get("tracks") or {}).get("data"):
+        d2 = jget(
+            f"{DZ}/search",
+            {"q": q, "limit": 8},
+            ttl=300
+        ) or {}
+
+        d.setdefault("tracks", {})["data"] = d2.get("data", [])
+
+    arts = [
+        dz_artist_card(x)
+        for x in (d.get("artists") or {}).get("data", [])[:5]
+    ]
+
+    albs = [
+        {
+            "id": x["id"],
+            "title": x.get("title", ""),
+            "artist": (x.get("artist") or {}).get("name", ""),
+            "cover": x.get("cover_medium") or x.get("cover_big")
+        }
+        for x in (d.get("albums") or {}).get("data", [])[:4]
+    ]
+
+    dzt = (d.get("tracks") or {}).get("data", [])
+
+    tracks = compact(dz_track(t) for t in dzt)[:6]
+    tracks += compact(
+        au_track(t) for t in (au.get("data") or [])[:3]
+    )
+
+    arts += [
+        au_artist_card(u)
+        for u in (au_u.get("data") or [])[:2]
+        if u.get("id")
+    ]
+
+    terms = _hl(
+        q,
+        *[a["name"] for a in arts],
+        *[t.get("title_short") or t.get("title") for t in dzt],
+        *[a["title"] for a in albs]
+    )[:6]
+
+    gl = [
+        g for g in GENRES
+        if q.lower() in g.lower()
+    ][:3]
+
+    return jsonify(
+        q=q,
+        artists=arts,
+        tracks=tracks,
+        albums=albs,
+        terms=terms,
+        genres=gl
+    )
 
 # ------------------------------------------------------------ static / PWA
 @app.get("/")
