@@ -567,10 +567,22 @@ def del_like():
 @app.get("/api/history")
 def get_history():
     need_login()
-    rows = db().execute("SELECT track, MAX(ts) ts FROM history WHERE user_id=? GROUP BY key ORDER BY ts DESC LIMIT 100",
-                        (uid(),)).fetchall()
+    rows = db().execute("""
+        SELECT track, ts
+        FROM (
+            SELECT track, ts,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY key
+                       ORDER BY ts DESC
+                   ) AS rn
+            FROM history
+            WHERE user_id=?
+        ) AS recent
+        WHERE rn=1
+        ORDER BY ts DESC
+        LIMIT 100
+    """, (uid(),)).fetchall()
     return jsonify(tracks=[json.loads(r["track"]) for r in rows])
-
 
 @app.post("/api/history")
 def add_history():
