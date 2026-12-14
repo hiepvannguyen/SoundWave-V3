@@ -1384,18 +1384,24 @@ def suggest():
         300
     )
 
+    # Start Deezer fallback early
     d = f_dz.result() or {}
+    f_dz_fallback = None
+
+    if not (d.get("tracks") or {}).get("data"):
+        f_dz_fallback = API_POOL.submit(
+            jget,
+            f"{DZ}/search",
+            {"q": q, "limit": 8},
+            300
+        )
+
+    # Keep Audius and Deezer fallback running in parallel
     au = f_au.result() or {}
     au_u = f_au_users.result() or {}
 
-    # Giữ chức năng tìm kiếm dự phòng của Deezer
-    if not (d.get("tracks") or {}).get("data"):
-        d2 = jget(
-            f"{DZ}/search",
-            {"q": q, "limit": 8},
-            ttl=300
-        ) or {}
-
+    if f_dz_fallback:
+        d2 = f_dz_fallback.result() or {}
         d.setdefault("tracks", {})["data"] = d2.get("data", [])
 
     arts = [
