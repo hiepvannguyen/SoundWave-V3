@@ -1,5 +1,9 @@
 /* SoundWave - goi y khi tim kiem: gan day, thinh hanh, nghe si, bai hat, album, the loai, tu khoa */
-const SUG = { box: null, items: [], idx: -1, ctl: null, timer: 0, q: '', cache: {} };
+const SUG = {
+  box: null, items: [], idx: -1, ctl: null,
+  timer: 0, q: '', requestId: 0,
+  cache: Object.create(null), cacheKeys: []
+};
 const HK = 'sw_search_hist';
 const hist = {
   get() { try { return JSON.parse(localStorage.getItem(HK) || '[]'); } catch { return []; } },
@@ -40,16 +44,70 @@ function sugMark(i) {
   const e = SUG.box.querySelector('.sg-i.on'); if (e) e.scrollIntoView({ block: 'nearest' });
 }
 async function sugQuery(q) {
-  SUG.q = q; clearTimeout(SUG.timer);
-  if (SUG.cache[q]) return sugShow(SUG.cache[q], q);
-  if (!q) { sugShow({ artists: [], tracks: [], albums: [], terms: [], genres: [] }, ''); }
+  SUG.q = q;
+  clearTimeout(SUG.timer);
+
+  // Huy request cu ngay khi nguoi dung thay doi tu khoa
+  if (SUG.ctl) {
+    SUG.ctl.abort();
+    SUG.ctl = null;
+  }
+
+  const requestId = ++SUG.requestId;
+
+  // Hien thi ket qua da cache ngay lap tuc
+  if (Object.prototype.hasOwnProperty.call(SUG.cache, q)) {
+    sugShow(SUG.cache[q], q);
+    return;
+  }
+
+  if (!q) {
+    sugShow({ artists: [], tracks: [], albums: [], terms: [], genres: [] }, '');
+  }
+
   SUG.timer = setTimeout(async () => {
-    if (SUG.ctl) SUG.ctl.abort(); SUG.ctl = new AbortController();
+    const ctl = new AbortController();
+    SUG.ctl = ctl;
+
     try {
-      const r = await fetch('/api/suggest?q=' + encodeURIComponent(q), { signal: SUG.ctl.signal, credentials: 'same-origin' }).then(x => x.json());
-      SUG.cache[q] = r; if (SUG.q === q && document.activeElement === $('#q')) sugShow(r, q);
-    } catch { }
-  }, q ? 160 : 0);
+      const response = await fetch(
+        '/api/suggest?q=' + encodeURIComponent(q),
+        {
+          signal: ctl.signal,
+          credentials: 'same-origin'
+        }
+      );
+
+      if (!response.ok) throw new Error('Suggest API: ' + response.status);
+
+      const r = await response.json();
+
+      // Bo qua ket qua cua request cu
+      if (requestId !== SUG.requestId || SUG.q !== q) return;
+
+      // Cache toi da 100 tu khoa
+      if (!Object.prototype.hasOwnProperty.call(SUG.cache, q)) {
+        SUG.cacheKeys.push(q);
+      }
+
+      SUG.cache[q] = r;
+
+      while (SUG.cacheKeys.length > 100) {
+        const oldest = SUG.cacheKeys.shift();
+        delete SUG.cache[oldest];
+      }
+
+      if (document.activeElement === $('#q')) {
+        sugShow(r, q);
+      }
+    } catch (e) {
+      if (e.name !== 'AbortError') {
+        console.warn('SoundWave suggestions:', e);
+      }
+    } finally {
+      if (SUG.ctl === ctl) SUG.ctl = null;
+    }
+  }, q ? 120 : 0);
 }
 function sugPick(it) {
   if (!it) return; SUG.box.classList.add('hidden');
