@@ -18,9 +18,9 @@
 
 /* ===== trung tam sang tao ===== */
 .hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:6px}
-.hub a{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:20px;background:var(--bg3);border:1px solid var(--line);transition:.2s;position:relative;overflow:hidden}
-.hub a::before{content:"";position:absolute;inset:0;background:radial-gradient(400px 160px at 100% 0%,color-mix(in srgb,var(--c,var(--ac)) 38%,transparent),transparent);opacity:.9}
-.hub a:hover{transform:translateY(-4px);border-color:var(--c,var(--ac))}
+.hub :is(a,button){display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:20px;background:var(--bg3);border:1px solid var(--line);transition:.2s;position:relative;overflow:hidden}
+.hub :is(a,button)::before{content:"";position:absolute;inset:0;background:radial-gradient(400px 160px at 100% 0%,color-mix(in srgb,var(--c,var(--ac)) 38%,transparent),transparent);opacity:.9}
+.hub :is(a,button):hover{transform:translateY(-4px);border-color:var(--c,var(--ac))}
 .hub i{font-style:normal;font-size:38px;position:relative}.hub b{font-size:19px;position:relative}.hub span{color:var(--mut);font-size:13.5px;line-height:1.5;position:relative}
 
 /* ===== STUDIO ===== */

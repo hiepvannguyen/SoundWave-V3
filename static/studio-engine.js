@@ -1,13 +1,13 @@
 /* SoundWave Studio - loi: am thanh (Web Audio), tao beat theo chu de, xuat WAV / MP3 / MIDI */
-const STEPS = 32, NPAT = 8;
+const STEPS = 32, NPAT = 16, MAXCH = 24, NTRK = 24;
 const AUD = {};   // file am thanh da nhap: {id,name,a:{sr,ch:[Float32Array]},buf,hist}
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], minpent: [0, 3, 5, 7, 10] };
 const SCALE_LABEL = { major: 'Trưởng', minor: 'Thứ', dorian: 'Dorian', phrygian: 'Phrygian', minpent: 'Pentatonic thứ' };
-const DRUM_INST = ['kick', 'snare', 'clap', 'hat', 'ohat', 'tom', 'rim', 'sample'], SYN_INST = ['bass', 'lead', 'pad', 'pluck', 'bell'];
-const INST_LABEL = { kick: 'Kick', snare: 'Snare', clap: 'Clap', hat: 'Hi-hat', ohat: 'Open hat', tom: 'Tom', rim: 'Rim', sample: 'Sample (từ file)', bass: 'Bass', lead: 'Lead', pad: 'Pad / Chords', pluck: 'Pluck', bell: 'Bell' };
-const INST_COLOR = { kick: '#ff5a5a', snare: '#ffb020', clap: '#ff7ac8', hat: '#5ee7ff', ohat: '#7aa2ff', tom: '#ff9d5a', rim: '#c0c0d0', sample: '#4dd0e1', bass: '#7cf29a', lead: '#ff8a5a', pad: '#c58bff', pluck: '#ffd966', bell: '#9ef0ff' };
-const RANGE = { bass: [28, 64], lead: [55, 91], pad: [48, 84], pluck: [48, 84], bell: [60, 96] };
+const DRUM_INST = ['kick', 'snare', 'clap', 'hat', 'ohat', 'tom', 'rim', 'crash', 'shaker', 'cowbell', 'conga', 'sample'], SYN_INST = ['bass', 'sub808', 'lead', 'supersaw', 'pad', 'strings', 'brass', 'piano', 'epiano', 'organ', 'guitar', 'pluck', 'bell'];
+const INST_LABEL = { kick: 'Kick', snare: 'Snare', clap: 'Clap', hat: 'Hi-hat', ohat: 'Open hat', tom: 'Tom', rim: 'Rim', crash: 'Crash', shaker: 'Shaker', cowbell: 'Cowbell', conga: 'Conga', sample: 'Sample (từ file)', sub808: '808 Sub', supersaw: 'Supersaw', strings: 'Dàn dây', brass: 'Kèn brass', piano: 'Piano', epiano: 'Piano điện', organ: 'Organ', guitar: 'Guitar', bass: 'Bass', lead: 'Lead', pad: 'Pad / Chords', pluck: 'Pluck', bell: 'Bell' };
+const INST_COLOR = { kick: '#ff5a5a', snare: '#ffb020', clap: '#ff7ac8', hat: '#5ee7ff', ohat: '#7aa2ff', tom: '#ff9d5a', rim: '#c0c0d0', crash: '#e8d36a', shaker: '#a7d8a0', cowbell: '#e0a46a', conga: '#d98863', sub808: '#4fd08a', supersaw: '#5aa8ff', strings: '#d58ae0', brass: '#f0b84a', piano: '#8fc7ff', epiano: '#7fe0c8', organ: '#e58f8f', guitar: '#d9a066', sample: '#4dd0e1', bass: '#7cf29a', lead: '#ff8a5a', pad: '#c58bff', pluck: '#ffd966', bell: '#9ef0ff' };
+const RANGE = { sub808: [24, 60], supersaw: [48, 91], strings: [43, 91], brass: [43, 84], piano: [33, 96], epiano: [40, 91], organ: [40, 91], guitar: [40, 84], bass: [28, 64], lead: [55, 91], pad: [48, 84], pluck: [48, 84], bell: [60, 96] };
 const MOOD_OPTS = [['vui', 'Vui vẻ'], ['buon', 'Buồn'], ['chill', 'Thư giãn'], ['nangluong', 'Tràn năng lượng'], ['langman', 'Lãng mạn'], ['hoainiem', 'Hoài niệm'], ['suytu', 'Suy tư'], ['noiloan', 'Nổi loạn']];
 const GENRE_OPTS = [['pop', 'Pop'], ['hiphop', 'Hip-hop / Rap'], ['rock', 'Rock'], ['edm', 'EDM'], ['rnb', 'R&B / Soul'], ['jazz', 'Jazz'], ['classical', 'Cổ điển'], ['latin', 'Latin'], ['reggae', 'Reggae'], ['metal', 'Metal'], ['alt', 'Alternative / Indie'], ['lofi', 'Lo-fi'], ['kpop', 'K-Pop'], ['vpop', 'V-Pop / Ballad'], ['acoustic', 'Acoustic'], ['ambient', 'Ambient']];
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -36,6 +36,10 @@ const DR = {
     const f = AUD[ch.file]; if (!f || !f.buf) return; const s = c.createBufferSource(), r = (ch.preset && ch.preset.rate) || 1; s.buffer = f.buf; s.playbackRate.value = r;
     const g = c.createGain(); g.gain.value = v; s.connect(g); g.connect(o); s.start(t); s.stop(t + Math.min(f.buf.duration / r, 12) + .05);
   },
+  crash(c, o, t, v) { noiseHit(c, o, t, v * .42, 'highpass', 4200, 1.5); noiseHit(c, o, t, v * .2, 'bandpass', 8200, .7, 2); },
+  shaker(c, o, t, v) { noiseHit(c, o, t, v * .16, 'bandpass', 6200, .04, 1); noiseHit(c, o, t + .02, v * .3, 'bandpass', 6800, .07, 1); },
+  cowbell(c, o, t, v) { const g = decay(c, o, t, v * .22, .28); oscs(c, g, t, t + .3, 1, [['square', 0, 562, .8], ['square', 0, 845, .8]]); },
+  conga(c, o, t, v) { const os = c.createOscillator(); os.frequency.setValueAtTime(330, t); os.frequency.exponentialRampToValueAtTime(215, t + .05); nodeChain(os, decay(c, o, t, v * .7, .24)); os.start(t); os.stop(t + .28); },
   rim(c, o, t, v) { const os = c.createOscillator(); os.type = 'square'; os.frequency.value = 420; nodeChain(os, decay(c, o, t, v * .3, .04)); os.start(t); os.stop(t + .06); },
 };
 function adsr(c, o, t, d, peak, a, rel) {
@@ -68,7 +72,41 @@ const SYN = {
   bell(c, o, t, d, m, v) {
     const f = hz(m), g = decay(c, o, t, v * .3, 1.4); oscs(c, g, t, t + 1.5, f, [['sine', 0, 1, 1], ['sine', 0, 3.5, .35], ['sine', 0, 2, .2]]);
   },
+  sub808(c, o, t, d, m, v) {
+    const f = hz(m), g = adsr(c, o, t, Math.max(d, .18), v * .8, .004, .25), sh = c.createWaveShaper(); sh.curve = driveCurve(.25); sh.connect(g);
+    const os = c.createOscillator(); os.frequency.setValueAtTime(f * 2.6, t); os.frequency.exponentialRampToValueAtTime(f, t + .06); os.connect(sh); os.start(t); os.stop(t + Math.max(d, .18) + .3);
+  },
+  supersaw(c, o, t, d, m, v, p) {
+    const lp = c.createBiquadFilter(), w = p.wave || 'sawtooth'; lp.type = 'lowpass'; lp.Q.value = .8; lp.frequency.value = Math.max(1200, (p.cut || 3200) * 2);
+    nodeChain(lp, adsr(c, o, t, d, v * .12, .012, .2)); oscs(c, lp, t, t + d + .25, hz(m), [[w, -22], [w, -13], [w, -5], [w, 0], [w, 6], [w, 14], [w, 23], [w, 0, .5, .5]]);
+  },
+  strings(c, o, t, d, m, v, p) {
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.linearRampToValueAtTime(p.cut || 2400, t + .3);
+    nodeChain(lp, adsr(c, o, t, d, v * .13, .14, .35)); const os = oscs(c, lp, t, t + d + .45, hz(m), [['sawtooth', -7], ['sawtooth', 5], ['triangle', 0, 2, .25]]);
+    const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5; lg.gain.value = 6; l.connect(lg); os.forEach(x => lg.connect(x.detune)); l.start(t); l.stop(t + d + .45);
+  },
+  brass(c, o, t, d, m, v, p) {
+    const lp = c.createBiquadFilter(), cut = p.cut || 2600; lp.type = 'lowpass'; lp.Q.value = 1.5; lp.frequency.setValueAtTime(400, t); lp.frequency.linearRampToValueAtTime(cut, t + .07); lp.frequency.setTargetAtTime(cut * .55, t + .09, .2);
+    nodeChain(lp, adsr(c, o, t, d, v * .24, .03, .1)); oscs(c, lp, t, t + d + .15, hz(m), [['sawtooth', -5], ['sawtooth', 6]]);
+  },
+  piano(c, o, t, d, m, v) {
+    const f = hz(m), len = Math.min(Math.max(d + .25, .4), 3.2), g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(1, t + .003); g.gain.setValueAtTime(1, t + Math.max(.01, Math.min(d, len - .2))); g.gain.exponentialRampToValueAtTime(.001, t + len); g.connect(o);
+    [[1, .34, 2.6], [2.001, .16, 1.7], [3.003, .08, 1.1], [4.01, .045, .7], [5.02, .025, .45]].forEach(([k, a, dc]) => { const e = decay(c, g, t, a * v, Math.max(.2, dc * 60 / (m + 8))); oscs(c, e, t, t + len + .02, f, [['sine', 0, k]]); }); noiseHit(c, g, t, v * .04, 'bandpass', 2600, .025, 1);
+  },
+  epiano(c, o, t, d, m, v) {
+    const f = hz(m), len = Math.min(d + .4, 3), g = adsr(c, o, t, Math.min(d, 2.6), v * .3, .004, .4), car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(); car.frequency.value = f; mod.frequency.value = f * 14; mg.gain.setValueAtTime(f * 1.1 * v, t); mg.gain.exponentialRampToValueAtTime(.01, t + .25); nodeChain(mod, mg); mg.connect(car.frequency);
+    car.connect(g); oscs(c, g, t, t + len + .1, f, [['sine', 3, 1, .5]]); [car, mod].forEach(x => { x.start(t); x.stop(t + len + .1); });
+  },
+  organ(c, o, t, d, m, v) { oscs(c, adsr(c, o, t, d, v * .13, .008, .05), t, t + d + .1, hz(m), [['sine', 0, .5, .7], ['sine', 0, 1, 1], ['sine', 0, 2, .7], ['sine', 0, 3, .45], ['sine', 0, 4, .3]]); },
+  guitar(c, o, t, d, m, v) { // Karplus-Strong: day dan duoc tinh san thanh buffer
+    const k = c.sampleRate + ':' + m; let b = _pluck.get(k);
+    if (!b) { const sr = c.sampleRate, per = sr / hz(m), N = Math.max(2, Math.floor(per - .5)), n = Math.floor(sr * 2), r = new Float32Array(N), x = new Float32Array(n), R = rng(m * 7919); let pv = 0; for (let i = 0; i < N; i++) { pv = pv * .45 + (R() * 2 - 1) * .55; r[i] = pv; } const damp = m > 72 ? .992 : .997;
+      for (let i = 0, j = 0; i < n; i++) { const nx = (j + 1) % N; x[i] = r[j]; r[j] = damp * .5 * (r[j] + r[nx]); j = nx; } b = { x, sr, rate: hz(m) / (sr / (N + .5)) }; _pluck.set(k, b); }
+    const bf = c.createBuffer(1, b.x.length, b.sr); bf.copyToChannel(b.x, 0); const s = c.createBufferSource(); s.buffer = bf; s.playbackRate.value = b.rate; nodeChain(s, adsr(c, o, t, Math.min(d + .15, 1.8), v * .75, .001, .12)); s.start(t); s.stop(t + Math.min(d + .4, 2));
+  },
 };
+const _pluck = new Map(), _drv = new Map();
+function driveCurve(a) { const k = Math.round(a * 20) / 20; if (!_drv.has(k)) { const g = 1 + k * 24, n = 1025, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(g * x) / Math.tanh(g) * (1 - k * .45); } _drv.set(k, c); } return _drv.get(k); }
 function impulse(c, sec) {
   const n = Math.floor(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); }
@@ -78,7 +116,7 @@ function buildGraph(c, p, live) {
   const master = c.createGain(), comp = c.createDynamicsCompressor();
   comp.threshold.value = -10; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = .003; comp.release.value = .2;
   master.connect(comp); comp.connect(c.destination);
-  const g = { master, chans: {} };
+  const g = { master, chans: {}, live };
   if (live) { g.an = c.createAnalyser(); g.an.fftSize = 512; comp.connect(g.an); }
   const rv = c.createConvolver(); rv.buffer = impulse(c, 2.4); g.rvIn = c.createGain(); const rvOut = c.createGain(); rvOut.gain.value = .8; nodeChain(g.rvIn, rv, rvOut, master);
   g.dl = c.createDelay(2); g.dIn = c.createGain(); const fb = c.createGain(), tone = c.createBiquadFilter(); fb.gain.value = .38; tone.type = 'lowpass'; tone.frequency.value = 3200;
@@ -88,46 +126,57 @@ function buildGraph(c, p, live) {
 const audioCh = p => { p.audio = Object.assign({ vol: .9, pan: 0, rev: 0, dly: 0, mute: false, solo: false }, p.audio || {}); p.audio.id = 'audio'; return p.audio; };
 function chanNode(c, g, ch) {
   let n = g.chans[ch.id]; if (n) return n;
-  n = { in: c.createGain(), pan: c.createStereoPanner(), rv: c.createGain(), dl: c.createGain() };
-  nodeChain(n.in, n.pan, master0(g)); n.pan.connect(n.rv); n.rv.connect(g.rvIn); n.pan.connect(n.dl); n.dl.connect(g.dIn); g.chans[ch.id] = n; return n;
+  n = { in: c.createGain(), lo: c.createBiquadFilter(), mid: c.createBiquadFilter(), hi: c.createBiquadFilter(), drv: c.createWaveShaper(), duck: c.createGain(), pan: c.createStereoPanner(), rv: c.createGain(), dl: c.createGain() };
+  n.lo.type = 'lowshelf'; n.lo.frequency.value = 160; n.mid.type = 'peaking'; n.mid.frequency.value = 1100; n.mid.Q.value = .8; n.hi.type = 'highshelf'; n.hi.frequency.value = 5500;
+  nodeChain(n.in, n.lo, n.mid, n.hi, n.drv, n.duck, n.pan, master0(g)); if (g.live) { n.an = c.createAnalyser(); n.an.fftSize = 256; n.pan.connect(n.an); } n.pan.connect(n.rv); n.rv.connect(g.rvIn); n.pan.connect(n.dl); n.dl.connect(g.dIn); g.chans[ch.id] = n; return n;
 }
 const master0 = g => g.master;
 function applyMix(c, g, p) {
   const au = audioCh(p), sol = p.channels.some(x => x.solo) || au.solo;
   for (const ch of [...p.channels, au]) {
     const n = chanNode(c, g, ch); n.in.gain.value = (!ch.mute && (!sol || ch.solo)) ? ch.vol : 0;
-    n.pan.pan.value = ch.pan; n.rv.gain.value = ch.rev; n.dl.gain.value = ch.dly;
+    n.pan.pan.value = ch.pan; n.rv.gain.value = ch.rev; n.dl.gain.value = ch.dly; n.lo.gain.value = ch.eqL || 0; n.mid.gain.value = ch.eqM || 0; n.hi.gain.value = ch.eqH || 0; const dc = ch.drv > 0 ? driveCurve(ch.drv) : null; if (n.drv.curve !== dc && n.dk !== (ch.drv || 0)) { n.drv.curve = dc; n.dk = ch.drv || 0; }
   }
   g.master.gain.value = p.master; g.dl.delayTime.value = 60 / p.bpm * .75;
 }
-function fireStep(c, g, p, pat, step, t) {
+function duckOn(c, g, p, t) { for (const ch of [...p.channels, p.audio]) if (ch && ch.sc > 0) { const q = chanNode(c, g, ch).duck.gain; q.cancelScheduledValues(t); q.setValueAtTime(1 - ch.sc * .95, t); q.linearRampToValueAtTime(1, t + .24); } }
+function fireStep(c, g, p, pat, step, t, only) {
   const sd = 60 / p.bpm / 4, tt = t + ((step & 1) ? (p.swing || 0) * sd : 0), sol = p.channels.some(x => x.solo) || (p.audio && p.audio.solo);
   for (const ch of p.channels) {
-    if (ch.mute || (sol && !ch.solo)) continue;
+    if ((only && ch.id !== only) || ch.mute || (sol && !ch.solo)) continue;
     const arr = ch.pats[pat]; if (!arr) continue; const out = chanNode(c, g, ch).in;
-    if (ch.kind === 'drum') { const v = arr[step]; if (v) DR[ch.inst](c, out, tt, v, ch); }
+    if (ch.kind === 'drum') { const v = arr[step]; if (v) { DR[ch.inst](c, out, tt, v, ch); if (ch.inst === 'kick') duckOn(c, g, p, tt); } }
     else for (const n of arr) if (n.s === step) SYN[ch.inst](c, out, tt, Math.max(.05, n.l * sd * .96), n.p, n.v || .8, ch.preset || {});
   }
 }
+/* ---- playlist nhieu track: p.arr = [{tr, s, len, pat, ch?}] (don vi: 1/16) ---- */
+const trkMute = (p, tr) => !!(p.trk && p.trk[tr] && p.trk[tr].mute);
+function fireArr(c, g, p, gs, t) { for (const k of p.arr) if (gs >= k.s && gs < k.s + k.len && !trkMute(p, k.tr)) fireStep(c, g, p, k.pat, (gs - k.s + (k.off || 0)) % STEPS, t, k.ch); }
+const clipSteps = (p, cl) => { const f = AUD[cl.file]; return f && f.buf ? f.buf.duration / (60 / p.bpm / 4) : 0; };
+const arrEnd = p => Math.max(0, ...p.arr.map(k => k.s + k.len), ...(p.clips || []).map(cl => clipSteps(p, cl) ? cl.start + clipSteps(p, cl) : 0));
+const songLen = p => Math.max(16, Math.ceil(arrEnd(p) / 16) * 16);
+const patUsed = (ch, i) => { const a = ch.pats[i]; return !!a && (ch.kind === 'drum' ? a.some(v => v > 0) : a.length > 0); };
+function arrFrom(p, seq, split) { // seq: [so pattern 1..N | 0]; split: moi kenh mot track
+  const out = []; seq.forEach((v, i) => { if (!v) return; if (!split) return out.push({ tr: 0, s: i * STEPS, len: STEPS, pat: v - 1 }); p.channels.forEach((ch, tr) => { if (tr < NTRK && patUsed(ch, v - 1)) out.push({ tr, s: i * STEPS, len: STEPS, pat: v - 1, ch: ch.id }); }); }); return out;
+}
+const arrOf = (p, scope, loops) => scope === 'pattern' ? [{ tr: 0, s: 0, len: STEPS * Math.max(1, loops), pat: p.curPat | 0 }] : p.arr.filter(k => !trkMute(p, k.tr));
 function fireClips(c, g, p, gs, t, sd) {
   const au = audioCh(p), sol = p.channels.some(x => x.solo) || au.solo; if (au.mute || (sol && !au.solo)) return;
   for (const cl of (p.clips || [])) {
-    const f = AUD[cl.file]; if (!f || !f.buf || Math.floor(cl.start) !== gs) continue; const when = t + (cl.start - gs) * sd, dur = f.buf.duration, gn = c.createGain(), src = c.createBufferSource(), top = cl.gain ?? 1;
+    const f = AUD[cl.file]; if (!f || !f.buf || Math.floor(cl.start) !== gs || trkMute(p, cl.tr)) continue; const when = t + (cl.start - gs) * sd, dur = f.buf.duration, gn = c.createGain(), src = c.createBufferSource(), top = cl.gain ?? 1;
     src.buffer = f.buf; gn.gain.setValueAtTime(cl.fi > 0 ? .0001 : top, when); if (cl.fi > 0) gn.gain.linearRampToValueAtTime(top, when + Math.min(cl.fi, dur));
     if (cl.fo > 0) { gn.gain.setValueAtTime(top, when + Math.max(0, dur - cl.fo)); gn.gain.linearRampToValueAtTime(.0001, when + dur); }
     src.connect(gn); gn.connect(chanNode(c, g, au).in); src.start(when); src.stop(when + dur + .05);
   }
 }
 async function renderProject(p, scope, loops, tail) {
-  const sr = 44100, sd = 60 / p.bpm / 4; let seq;
-  if (scope === 'pattern') seq = Array.from({ length: Math.max(1, loops) }, () => p.curPat | 0);
-  else { seq = p.playlist.map(x => x - 1); while (seq.length && seq[seq.length - 1] < 0) seq.pop(); }
-  const clips = scope === 'pattern' ? [] : (p.clips || []).filter(cl => AUD[cl.file] && AUD[cl.file].buf);
-  const endClip = clips.reduce((m, cl) => Math.max(m, cl.start + AUD[cl.file].buf.duration / sd), 0), total = Math.max(seq.length * STEPS, Math.ceil(endClip)), dur = total * sd + (tail ?? 2.5) + .05;
+  const sr = 44100, sd = 60 / p.bpm / 4, rp = { ...p, arr: arrOf(p, scope, loops), clips: scope === 'pattern' ? [] : (p.clips || []) };
+  const total = Math.max(1, Math.ceil(arrEnd(rp))), dur = total * sd + (tail ?? 2.5) + .05;
   const AC = typeof OfflineAudioContext !== 'undefined' ? OfflineAudioContext : webkitOfflineAudioContext;
   const c = new AC(2, Math.ceil(dur * sr), sr), g = buildGraph(c, p, false); applyMix(c, g, p);
-  const rp = scope === 'pattern' ? { ...p, clips: [] } : p;
-  for (let gs = 0; gs < total; gs++) { const pat = seq[Math.floor(gs / STEPS)]; if (pat >= 0) fireStep(c, g, p, pat, gs % STEPS, .05 + gs * sd); fireClips(c, g, rp, gs, .05 + gs * sd, sd); }
+  const fire = (a, b) => { for (let gs = a; gs < Math.min(b, total); gs++) { fireArr(c, g, rp, gs, .05 + gs * sd); fireClips(c, g, rp, gs, .05 + gs * sd, sd); } };
+  // Nap not theo tung doan 1 o nhip: bai dai van xuat nhanh vi khong phai giu hang nghin nguon am cung luc
+  const CH = 16; if (!c.suspend) fire(0, total); else { fire(0, CH * 2); for (let a = CH * 2; a < total; a += CH) c.suspend(.05 + (a - CH) * sd).then(() => { try { fire(a, a + CH); } finally { c.resume(); } }); }
   return c.startRendering();
 }
 function peakGain(buf) {
@@ -153,10 +202,9 @@ async function mp3Blob(buf) {
   for (let i = 0; i < L.length; i += 1152) { const b = enc.encodeBuffer(L.subarray(i, i + 1152), R.subarray(i, i + 1152)); if (b.length) out.push(new Uint8Array(b)); }
   const e = enc.flush(); if (e.length) out.push(new Uint8Array(e)); return new Blob(out, { type: 'audio/mpeg' });
 }
-const GM_DRUM = { kick: 36, snare: 38, clap: 39, hat: 42, ohat: 46, tom: 45, rim: 37 };
+const GM_DRUM = { kick: 36, snare: 38, clap: 39, hat: 42, ohat: 46, tom: 45, rim: 37, crash: 49, shaker: 70, cowbell: 56, conga: 63 };
 function midiBlob(p, scope, loops) {
-  const PPQ = 96, T = PPQ / 4; let seq;
-  if (scope === 'pattern') seq = Array.from({ length: Math.max(1, loops) }, () => p.curPat | 0); else { seq = p.playlist.map(x => x - 1); while (seq.length && seq[seq.length - 1] < 0) seq.pop(); }
+  const PPQ = 96, T = PPQ / 4, arr = arrOf(p, scope, loops);
   const vlq = n => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
   const str = s => Array.from(new TextEncoder().encode(s));
   const track = ev => { ev.sort((a, b) => a.t - b.t || a.o - b.o); let last = 0, d = []; for (const e of ev) { d.push(...vlq(e.t - last), ...e.b); last = e.t; } d.push(0, 0xff, 0x2f, 0); return [0x4d, 0x54, 0x72, 0x6b, ...[24, 16, 8, 0].map(s => (d.length >> s) & 255), ...d]; };
@@ -164,9 +212,9 @@ function midiBlob(p, scope, loops) {
   let ci = 0;
   for (const ch of p.channels) {
     const ev = [], chan = ch.kind === 'drum' ? 9 : (ci++ % 9);
-    seq.forEach((pat, bi) => { if (pat < 0) return; const base = bi * STEPS * T, a = ch.pats[pat]; if (!a) return;
-      if (ch.kind === 'drum') a.forEach((v, s) => { if (v) { const n = GM_DRUM[ch.inst] || 36, tk = base + s * T; ev.push({ t: tk, o: 1, b: [0x90 | chan, n, Math.round(60 + 60 * v)] }, { t: tk + T - 2, o: 0, b: [0x80 | chan, n, 0] }); } });
-      else a.forEach(n => { const tk = base + n.s * T; ev.push({ t: tk, o: 1, b: [0x90 | chan, n.p, Math.round(100 * (n.v || .8))] }, { t: tk + n.l * T - 2, o: 0, b: [0x80 | chan, n.p, 0] }); }); });
+    arr.forEach(k => { const a = ch.pats[k.pat]; if (!a || (k.ch && k.ch !== ch.id)) return; for (let o = -(k.off || 0); o < k.len; o += STEPS) { const base = (k.s + o) * T, hit = s => o + s >= 0 && o + s < k.len;
+      if (ch.kind === 'drum') a.forEach((v, s) => { if (v && hit(s)) { const n = GM_DRUM[ch.inst] || 36, tk = base + s * T; ev.push({ t: tk, o: 1, b: [0x90 | chan, n, Math.round(60 + 60 * v)] }, { t: tk + T - 2, o: 0, b: [0x80 | chan, n, 0] }); } });
+      else a.forEach(n => { if (!hit(n.s)) return; const tk = base + n.s * T; ev.push({ t: tk, o: 1, b: [0x90 | chan, n.p, Math.round(100 * (n.v || .8))] }, { t: tk + n.l * T - 2, o: 0, b: [0x80 | chan, n.p, 0] }); }); } });
     ev.unshift({ t: 0, o: 0, b: [0xff, 0x03, str(ch.name).length, ...str(ch.name)] }); tracks.push(track(ev));
   }
   const head = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, tracks.length, 0, PPQ];
@@ -177,11 +225,11 @@ function midiBlob(p, scope, loops) {
 let _cid = 0; const newId = () => 'c' + Date.now().toString(36) + (_cid++);
 function mkChan(inst, name, o = {}) {
   const kind = DRUM_INST.includes(inst) ? 'drum' : 'synth';
-  return { id: newId(), name: name || INST_LABEL[inst], kind, inst, color: o.color || INST_COLOR[inst], vol: o.vol ?? .8, pan: o.pan ?? 0, mute: false, solo: false, rev: o.rev ?? 0, dly: o.dly ?? 0,
+  return { id: newId(), name: name || INST_LABEL[inst], kind, inst, color: o.color || INST_COLOR[inst], vol: o.vol ?? .8, pan: o.pan ?? 0, mute: false, solo: false, rev: o.rev ?? 0, dly: o.dly ?? 0, eqL: o.eqL || 0, eqM: o.eqM || 0, eqH: o.eqH || 0, drv: o.drv || 0, sc: o.sc || 0,
     preset: o.preset || { wave: 'sawtooth', cut: inst === 'bass' ? 900 : inst === 'lead' ? 3200 : 1600 }, pats: Array.from({ length: NPAT }, () => kind === 'drum' ? new Array(STEPS).fill(0) : []) };
 }
 function blankProject(name) {
-  return { v: 1, name: name || 'Bài mới', bpm: 120, swing: 0, key: 9, scale: 'minor', master: .85, curPat: 0, playlist: [1, 1, 1, 1, 0, 0, 0, 0], theme: null,
+  return { v: 2, name: name || 'Bài mới', bpm: 120, swing: 0, key: 9, scale: 'minor', master: .85, curPat: 0, arr: [0, 1, 2, 3].map(i => ({ tr: 0, s: i * STEPS, len: STEPS, pat: 0 })), trk: [], clips: [], theme: null,
     channels: [mkChan('kick', 'Kick', { vol: .95 }), mkChan('snare', 'Snare', { vol: .8 }), mkChan('clap', 'Clap', { vol: .6 }), mkChan('hat', 'Hi-hat', { vol: .5, pan: .25 }), mkChan('bass', 'Bass', { vol: .85 }), mkChan('pad', 'Chords', { vol: .55, rev: .2 }), mkChan('lead', 'Lead', { vol: .6, rev: .2, dly: .15 })] };
 }
 const hashStr = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -264,7 +312,9 @@ function genProject(bucket, mood, seed, name) {
   const leadInst = g.lead === 'bell' ? 'bell' : 'lead', lN = (filt, dens) => motif.filter(filt).filter((n, i) => dens >= 1 || n.s % 8 === 0 || R() < dens).map(n => ({ s: n.s, l: n.l, p: inRange(dm(n.d, 48), leadInst), v: .8 }));
   ch.push(mk(leadInst, 'Lead', { vol: .6, rev: g.rev * .8, dly: .18, preset: { wave: g.lead === 'bell' ? 'sine' : g.lead, cut: 3200 } }, [[], lN(n => n.s < 16, .7), lN(() => true, 1), []]));
   ch.forEach(c => { while (c.pats.length < NPAT) c.pats.push(c.kind === 'drum' ? new Array(STEPS).fill(0) : []); });
-  return { v: 1, name: name || 'Beat mới', bpm, swing: g.swing || 0, key: root, scale: scaleName, master: .85, curPat: 1, playlist: [1, 2, 2, 3, 2, 3, 3, 4], theme: { bucket, mood, seed: String(seed || '') }, channels: ch };
+  if (['edm', 'kpop', 'pop'].includes(bucket)) ch.forEach(c => { if (c.inst === 'pad') c.sc = .55; if (c.inst === 'bass' && bucket === 'edm') c.sc = .4; });
+  const pr = { channels: ch }, seq = [1, 1, 2, 2, 3, 3, 4, 2, 2, 3, 3, 1, 3, 3, 3, 4];
+  return { v: 2, name: name || 'Beat mới', bpm, swing: g.swing || 0, key: root, scale: scaleName, master: .85, curPat: 1, arr: arrFrom(pr, seq, true), trk: [], clips: [], theme: { bucket, mood, seed: String(seed || '') }, channels: ch };
 }
 function randomMelody(p, ch, seed) {
   const R = rng(hashStr(seed || Math.random())), sc = SCALES[p.scale] || SCALES.minor, [lo, hi] = RANGE[ch.inst] || [48, 84], pool = [];
@@ -329,13 +379,13 @@ function parseMidi(ab) {
   }
   return out;
 }
-const GM_MAP = { 35: 'kick', 36: 'kick', 38: 'snare', 40: 'snare', 39: 'clap', 42: 'hat', 44: 'hat', 46: 'ohat', 37: 'rim', 41: 'tom', 43: 'tom', 45: 'tom', 47: 'tom', 48: 'tom', 50: 'tom' };
+const GM_MAP = { 35: 'kick', 36: 'kick', 38: 'snare', 40: 'snare', 39: 'clap', 42: 'hat', 44: 'hat', 46: 'ohat', 37: 'rim', 41: 'tom', 43: 'tom', 45: 'tom', 47: 'tom', 48: 'tom', 50: 'tom', 49: 'crash', 57: 'crash', 55: 'crash', 70: 'shaker', 82: 'shaker', 54: 'shaker', 56: 'cowbell', 62: 'conga', 63: 'conga', 64: 'conga' };
 function midiToProject(m, p) { // them cac kenh vao du an; tra ve thong tin tom tat
   const stepT = m.ppq / 4, lanes = new Map(); let maxBlock = 0, cut = false;
   m.tracks.forEach((notes, ti) => notes.forEach(n => { const key = n.ch === 9 ? 'd:' + (GM_MAP[n.p] || 'rim') : 't' + ti + ':' + n.ch; if (!lanes.has(key)) lanes.set(key, { drum: n.ch === 9, inst: n.ch === 9 ? (GM_MAP[n.p] || 'rim') : null, ti, notes: [] }); lanes.get(key).notes.push(n); }));
   let added = 0, skipped = 0;
   for (const lane of lanes.values()) {
-    if (p.channels.length >= 14) { skipped++; continue; }
+    if (p.channels.length >= MAXCH) { skipped++; continue; }
     let inst = lane.inst, name;
     if (!lane.drum) { const avg = lane.notes.reduce((s, n) => s + n.p, 0) / lane.notes.length, ons = new Map(); lane.notes.forEach(n => ons.set(n.tick, (ons.get(n.tick) || 0) + 1)); const poly = Math.max(...ons.values()); inst = avg < 52 ? 'bass' : poly >= 3 ? 'pad' : 'lead'; name = `${INST_LABEL[inst].split(' ')[0]} (MIDI ${lane.ti + 1})`; } else name = INST_LABEL[inst] + ' (MIDI)';
     const ch = mkChan(inst, name.slice(0, 20)); const [lo, hi] = RANGE[inst] || [0, 127];
@@ -347,4 +397,4 @@ function midiToProject(m, p) { // them cac kenh vao du an; tra ve thong tin tom 
   }
   return { added, skipped, blocks: maxBlock + 1, cut, bpm: m.bpm };
 }
-if (typeof module !== 'undefined') module.exports = { aStretch, aPitch, aResample, aDelete, aFade, aNormalize, aRepeat, aReverse, detectBPM, parseMidi, midiToProject, fireClips, genProject, blankProject, fireStep, buildGraph, applyMix, wavBlob, midiBlob, renderProject, randomMelody, mkChan, STEPS };
+if (typeof module !== 'undefined') module.exports = { aStretch, aPitch, aResample, aDelete, aFade, aNormalize, aRepeat, aReverse, detectBPM, parseMidi, midiToProject, fireClips, genProject, blankProject, fireStep, buildGraph, applyMix, wavBlob, midiBlob, renderProject, randomMelody, mkChan, arrFrom, arrEnd, songLen, SYN, DR, STEPS, NPAT, NTRK };

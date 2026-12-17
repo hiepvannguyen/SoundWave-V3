@@ -310,13 +310,13 @@ ARTISTS = {
 }
 
 
-def _primary_artist(name):
-    return re.split(r"\s*(?:,|&|feat\.?|ft\.?|\sx\s|;)\s*", name or "", flags=re.I)[0]
+def primary_artist(name):
+    return re.split(r"\s*[,&;]\s*|\s+(?:feat|ft)\b\.?\s*|\s+x\s+", name or "", flags=re.I)[0]
 
 
 def fashion_for(bucket, artist):
     q = urllib.parse.quote
-    prim = _primary_artist(artist)
+    prim = primary_artist(artist)
     art = ARTISTS.get(norm(prim))
     a = ARCH[art["arch"] if art else bucket]
     out = {"known": bool(art), "artist": artist, "archetype": a["name"], "brands": a["brands"],

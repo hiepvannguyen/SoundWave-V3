@@ -114,3 +114,19 @@ Ghi chú: xuất MP3 tải bộ mã hoá lamejs từ cdnjs (cần mạng; nếu 
 | **App .exe** | Thư mục `desktop/` (Electron). Xem `desktop/README.md` để chạy thử và đóng gói. |
 | **Studio: chỉnh sửa file nhạc** | Nút *📥 Nhập file* (hoặc kéo thả vào Studio): file âm thanh → tab *Audio* (sóng nhạc, chọn vùng, cắt / xoá / im lặng / nhân bản / đảo ngược, fade, chuẩn hoá, đổi tempo & cao độ giữ nguyên độ dài, dò BPM + khớp BPM dự án, bass / treble / lọc, hoàn tác, xuất WAV / MP3); đặt thành **clip** trên Playlist hoặc **kênh Sample** chạy theo nhịp. File **MIDI** được chuyển thành nốt trong Channel Rack / Piano Roll. File âm thanh được lưu trong trình duyệt (IndexedDB), không lưu trong file dự án. |
 | **Vẽ bìa trên ảnh của bạn** | Mở `#/cover`: thả / chọn / dán (Ctrl+V) ảnh → vẽ, thêm chữ, thêm ảnh khác, kéo – phóng to – xoay ảnh bằng công cụ Di chuyển ✥, chỉnh sáng / tương phản / bão hoà / mờ cho từng ảnh, rồi xuất PNG / JPG. Nền tự động theo thể loại giờ chỉ là tuỳ chọn. |
+
+
+## Bản cập nhật: Bạn AI, rạp phim, Studio mới, nghe offline, Music Video
+- **Bạn AI "Sóng"**: nút 🌊 góc phải. Hỏi tâm trạng, gợi ý nhạc phát được ngay và phim có trailer. Chưa có khoá thì chạy "chế độ cơ bản" (trả lời theo luật).
+- **Tâm trạng & Phim**: phim theo tâm trạng, trailer mới từ KinoCheck, phim xem trọn bộ (Blender Studio, Internet Archive). Trailer phát ngay trong web.
+- **Phong cách nghệ sĩ**: ảnh (Wikimedia Commons, có ghi tác giả), đoạn MV 30 giây (iTunes), video thời trang (YouTube), bìa album (Deezer).
+- **Studio**: Playlist 24 track, 16 pattern, 24 kênh, Browser, Piano Roll (hợp âm, lực đánh), Mixer (EQ, Drive, Sidechain), ghi nốt bằng bàn phím hoặc đàn MIDI, hoàn tác. Dự án cũ tự chuyển sang định dạng mới khi mở; bản web cũ không đọc được Playlist của dự án mới.
+- **Nghe offline** (`#/offline`): lưu nhạc trong trình duyệt. Chỉ lưu được bài FULL từ Audius, file của bạn và nhạc làm trong Studio.
+- **Làm Music Video** (`#/mv`): dựng cảnh theo nhịp, thêm ảnh / video / lời, xuất MP4 hoặc WebM (Chrome, Edge).
+
+| Biến môi trường | Ý nghĩa | Mặc định |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Bật Claude cho Bạn AI và đạo diễn MV (trả phí theo lượng dùng) | không có |
+| `CLAUDE_MODEL` | Model dùng; `claude-haiku-5-5` rẻ hơn nhiều | `claude-opus-5-5` |
+| `AI_DAILY_CAP` | Số lượt gọi AI tối đa mỗi ngày | 300 |
+| `AI_USER_CAP` | Số lượt mỗi người trong 10 phút | 20 |

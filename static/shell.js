@@ -48,6 +48,7 @@ function trackMenu(key, x, y) {
   popMenu(x, y, [{ ic: '▶', t: 'Phát ngay', fn: () => playTrack(t, [t], 0) }, { ic: '⏭', t: 'Phát tiếp theo', fn: () => qNext(t) }, { ic: '＋', t: 'Thêm vào hàng chờ', fn: () => qAdd(t) }, '-',
     { ic: liked ? '♥' : '♡', t: liked ? 'Bỏ khỏi bài hát yêu thích' : 'Thêm vào bài hát yêu thích', fn: () => toggleLike(key) },
     ...(t.artist_id ? [{ ic: '👤', t: 'Đi tới nghệ sĩ', fn: () => { location.hash = `#/artist/${t.artist_src}/${t.artist_id}`; } }] : []), '-',
+    OFF.meta.has(key) ? { ic: '🗑', t: 'Xoá bản nghe offline', fn: () => OFF.del(key).then(() => toast('Đã xoá bản offline')) } : { ic: '⤓', t: 'Tải về nghe offline', fn: () => offSave(t) },
     { ic: '🎨', t: 'Làm bìa cho bài này', fn: () => { window.ARTCTX = { title: t.title, artist: t.artist }; location.hash = '#/cover'; } }]);
 }
 document.addEventListener('click', e => { const m = e.target.closest('[data-more]'); if (!m) return; e.stopPropagation(); e.preventDefault(); const r = m.getBoundingClientRect(); trackMenu(m.dataset.more, r.left - 180, r.bottom + 4); }, true);

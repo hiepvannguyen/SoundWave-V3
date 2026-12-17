@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="/static/extras.css">
 <link rel="stylesheet" href="/static/create.css">
 <link rel="stylesheet" href="/static/spotify.css">
+<link rel="stylesheet" href="/static/plus.css">
+<link rel="stylesheet" href="/static/studio-fl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@400;700&family=Bebas+Neue&family=Dancing+Script:wght@700&family=Lobster&family=Monoton&family=Orbitron:wght@700&family=Oswald:wght@700&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@700&display=swap">
 </head>
@@ -35,6 +37,9 @@
       <a href="#/mood" data-nav="mood"><span class="em">🎬</span>Tâm trạng &amp; Phim</a>
       <a href="#/studio" data-nav="studio"><span class="em">🎛</span>Studio làm nhạc</a>
       <a href="#/cover" data-nav="cover"><span class="em">🎨</span>Vẽ bìa &amp; Art</a>
+      <a href="#/mv" data-nav="mv"><span class="em">📽</span>Làm Music Video</a>
+      <a href="#/offline" data-nav="offline"><span class="em">⤓</span>Nghe offline</a>
+      <a href="#" data-friend><span class="em">🌊</span>Bạn AI</a>
     </nav></section>
     <section class="sd-card" id="sd-lib">
       <div class="lib-h"><a href="#/library" class="lib-t"><i data-ic="library"></i>Thư viện</a><span><button id="lib-add" title="Tạo mới">＋</button><button id="lib-exp" title="Mở rộng / thu gọn"><i data-ic="full"></i></button></span></div>
@@ -66,6 +71,7 @@
     </div>
     <div class="p-right">
       <button id="b-mode" class="chip-btn" title="Chế độ karaoke" hidden>🎤 Karaoke</button>
+      <button id="b-dl" title="Tải về nghe offline" hidden>⤓</button>
       <button id="b-lyr" title="Lời bài hát"><i data-ic="lyrics"></i></button>
       <button id="b-rp" title="Chế độ xem Đang phát"><i data-ic="nowplaying"></i></button>
       <button id="b-q" title="Hàng chờ"><i data-ic="queue"></i><b id="q-badge" class="badge hidden"></b></button>
@@ -118,5 +124,8 @@
 <script src="/static/cover.js"></script>
 <script src="/static/create.js"></script>
 <script src="/static/shell.js"></script>
+<script src="/static/studio-fl.js"></script>
+<script src="/static/plus.js"></script>
+<script src="/static/mvmaker.js"></script>
 </body>
 </html>

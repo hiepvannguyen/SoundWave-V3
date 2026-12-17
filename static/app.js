@@ -518,6 +518,8 @@ function route() {
   else if (p === 'create') SWX.viewCreate();
   else if (p === 'studio') stView();
   else if (p === 'cover') artView();
+  else if (p === 'mv') mvView();
+  else if (p === 'offline') SWX.viewOffline();
   else if (p === 'login') { const e = new URLSearchParams(h.split('?')[1] || '').get('err'); viewHome(); openAuth('login', '', e || ''); }
   else viewHome();
 }
@@ -536,5 +538,6 @@ function netUI() { $('#net').innerHTML = navigator.onLine ? `<b>●</b> Đang on
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
   S.cfg = await api('/api/config').catch(() => ({})); netUI();
   const me = await api('/api/me').catch(() => ({ user: null })); await onUser(me.user);
+  if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r)); // doi cac file script phia sau nap xong
   route();
 })();

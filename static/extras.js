@@ -147,6 +147,7 @@ function vibeHTML(ins, t) {
 function fashionHTML(ins) {
   const f = ins.fashion, br = f.brands, brandPills = a => a.map(b => `<a class="pill" target="_blank" rel="noopener" href="${esc(f.links.brand_q + enc(b + ' official'))}">${esc(b)}</a>`).join('');
   return `<div class="insight"><div class="ins-hero"><span class="gtag">👗 ${esc(f.known ? f.artist : f.archetype)}</span><h3>${esc(f.headline)}</h3><p>${esc(f.style)}</p></div>
+  <div class="fa-media" data-name="${esc(f.artist || '')}"><p class="sm">Đang tìm hình ảnh và video…</p></div>
   <div class="ins-box"><b>Món đồ đặc trưng</b><div class="pills">${chips(f.signature)}</div></div>
   ${f.ties.length ? `<div class="ins-box"><b>Gắn bó / hợp tác công khai</b><ul>${f.ties.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
   <h4 class="ins-h">Phối đồ theo phong cách “${esc(f.archetype)}”</h4>
@@ -164,12 +165,22 @@ function moodHTML(mk, hint) {
   return `<div class="insight"><div class="ins-hero"><span class="gtag">🎬 ${esc(sl.label)}</span><h3>Phim hợp tâm trạng của bạn</h3><p>${esc(sl.tip)}</p>${hint ? `<p class="hint">${esc(hint)}</p>` : ''}</div>
   <div class="chips mood-chips">${Object.entries(M).map(([k, x]) => `<span class="chip ${k === mk ? 'on' : ''}" data-mood="${k}">${x.emoji} ${esc(x.label)}</span>`).join('')}</div>
   <div class="ins-box"><b>${m.emoji} ${esc(m.label)}</b><p>${esc(m.desc)}</p><div class="pills">${chips(m.genres)}</div><p class="sm">Thời điểm xem: ${esc(m.when.join(' · '))}</p></div>
-  <div class="films">${m.films.map(f => `<div class="film"><div><b>${esc(f.title)}</b><span>${esc(f.why)}</span></div>
-   <div class="pills"><a class="pill" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${enc(f.title + ' trailer')}">▶ Trailer</a><a class="pill" target="_blank" rel="noopener" href="${esc(ggl(f.title + ' xem phim ở đâu'))}">Xem ở đâu</a></div></div>`).join('')}</div></div>`;
+  ${filmGrid(m.films)}</div>`;
 }
 async function moodMount(root, mk, hint) {
   MOODP = MOODP || await api('/api/moods?hour=' + hourNow());
-  const draw = k => { root.innerHTML = moodHTML(k, hint); root.querySelectorAll('[data-mood]').forEach(c => c.onclick = () => { S.moodSel = k = c.dataset.mood; draw(k); }); };
+
+  try { const c = await filmCat(); Object.entries(c.moods).forEach(([k, d]) => { if (MOODP.moods[k] && d.films.length) MOODP.moods[k].films = d.films; }); } catch (e) { console.warn('Kho phim:', e); }
+  if (!root.isConnected) return;
+
+  const draw = k => {
+    root.innerHTML = moodHTML(k, hint);
+    root.querySelectorAll('[data-mood]').forEach(c => c.onclick = () => {
+      S.moodSel = k = c.dataset.mood;
+      draw(k);
+    });
+  };
+
   draw(MOODP.moods[mk] ? mk : MOODP.default);
 }
 Object.assign(SWX, {
@@ -178,12 +189,12 @@ Object.assign(SWX, {
     try { ins = await getInsight(t); } catch { pane.innerHTML = emptyBox('😕', 'Không tải được gợi ý', 'Kiểm tra kết nối mạng rồi thử lại.'); return; }
     if (!S.cur || S.cur.key !== t.key || S.tab !== tab) return;
     if (tab === 'vibe') pane.innerHTML = vibeHTML(ins, t);
-    else if (tab === 'fashion') pane.innerHTML = fashionHTML(ins);
+    else if (tab === 'fashion') { pane.innerHTML = fashionHTML(ins); fashionMedia(pane); }
     else { pane.innerHTML = '<div id="mood-root"></div>'; await moodMount($('#mood-root'), S.moodSel || ins.mood, `Bài đang nghe thuộc nhóm ${ins.genre_label} nên gợi ý tâm trạng “${ins.mood}” — bạn có thể đổi bên dưới.`); }
   },
   async artistStyle(a) {
     const box = $('#artist-style'), t = (a.tracks || [])[0]; if (!box || !t) return;
-    try { const ins = await getInsight({ ...t, artist: a.name }); if (!$('#artist-style')) return; box.innerHTML = `<h2 class="sec">Gu thời trang & phong cách</h2>` + fashionHTML(ins); } catch { }
+    try { const ins = await getInsight({ ...t, artist: a.name }); if (!$('#artist-style')) return; box.innerHTML = `<h2 class="sec">Gu thời trang & phong cách</h2>` + fashionHTML(ins); fashionMedia(box); } catch { }
   },
   async viewMood(mk) {
     view.innerHTML = loading(); MOODP = MOODP || await api('/api/moods?hour=' + hourNow());

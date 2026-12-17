@@ -276,10 +276,10 @@ def admin_change_role(user_id):
     role = data.get("role")
 
     if role not in ("admin", "user"):
-        return jsonify(error="Quyá»n khÃ´ng há»£p lá»‡"), 400
+        return jsonify(error="Quyền không hợp lệ"), 400
 
     if user_id == uid():
-        return jsonify(error="KhÃ´ng thá»ƒ tá»± thay Ä‘á»•i quyá»n cá»§a mÃ¬nh"), 400
+        return jsonify(error="Không thể tự thay đổi quyền của mình"), 400
 
     user = db().execute(
         "SELECT id FROM users WHERE id = ?",
@@ -287,7 +287,7 @@ def admin_change_role(user_id):
     ).fetchone()
 
     if not user:
-        return jsonify(error="KhÃ´ng tÃ¬m tháº¥y ngÆ°á»i dÃ¹ng"), 404
+        return jsonify(error="Không tìm thấy người dùng"), 404
 
     db().execute(
         "UPDATE users SET role = ? WHERE id = ?",
@@ -295,7 +295,7 @@ def admin_change_role(user_id):
     )
     db().commit()
 
-    return jsonify(success=True, message="ÄÃ£ cáº­p nháº­t quyá»n")
+    return jsonify(success=True, message="Đã cập nhật quyền")
 
 @app.post("/api/admin/users/<int:user_id>/status")
 def admin_change_status(user_id):
@@ -305,10 +305,10 @@ def admin_change_status(user_id):
     is_active = data.get("is_active")
 
     if not isinstance(is_active, bool):
-        return jsonify(error="Tráº¡ng thÃ¡i khÃ´ng há»£p lá»‡"), 400
+        return jsonify(error="Trạng thái không hợp lệ"), 400
 
     if user_id == uid():
-        return jsonify(error="KhÃ´ng thá»ƒ tá»± khÃ³a tÃ i khoáº£n cá»§a mÃ¬nh"), 400
+        return jsonify(error="Không thể tự khóa tài khoản của mình"), 400
 
     user = db().execute(
         "SELECT id FROM users WHERE id = ?",
@@ -316,7 +316,7 @@ def admin_change_status(user_id):
     ).fetchone()
 
     if not user:
-        return jsonify(error="KhÃ´ng tÃ¬m tháº¥y ngÆ°á»i dÃ¹ng"), 404
+        return jsonify(error="Không tìm thấy người dùng"), 404
 
     db().execute(
         "UPDATE users SET is_active = ? WHERE id = ?",
@@ -326,7 +326,7 @@ def admin_change_status(user_id):
 
     return jsonify(
         success=True,
-        message="ÄÃ£ cáº­p nháº­t tráº¡ng thÃ¡i tÃ i khoáº£n"
+        message="Đã cập nhật trạng thái tài khoản"
     )
 
 @app.get("/api/admin/stats")
@@ -382,11 +382,11 @@ def register():
     pw = d.get("password") or ""
     name = (d.get("name") or "").strip() or email.split("@")[0]
     if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
-        return jsonify(error="Email khÃ´ng há»£p lá»‡"), 400
+        return jsonify(error="Email không hợp lệ"), 400
     if len(pw) < 6:
-        return jsonify(error="Máº­t kháº©u tá»‘i thiá»ƒu 6 kÃ½ tá»±"), 400
+        return jsonify(error="Mật khẩu tối thiểu 6 ký tự"), 400
     if db().execute("SELECT 1 FROM users WHERE email=?", (email,)).fetchone():
-        return jsonify(error="Email Ä‘Ã£ Ä‘Æ°á»£c Ä‘Äƒng kÃ½"), 409
+        return jsonify(error="Email đã được đăng ký"), 409
     new_id = db().insert_id(
         "INSERT INTO users(email,name,pw_hash,created) VALUES(?,?,?,?)",
         (email, name[:60], generate_password_hash(pw), time.time())
@@ -407,9 +407,9 @@ def login():
     email = (d.get("email") or "").strip().lower()
     row = db().execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
     if not row or not row["pw_hash"] or not check_password_hash(row["pw_hash"], d.get("password") or ""):
-        return jsonify(error="Sai email hoáº·c máº­t kháº©u"), 401
+        return jsonify(error="Sai email hoặc mật khẩu"), 401
     if not row["is_active"]:
-        return jsonify(error="TÃ i khoáº£n Ä‘Ã£ bá»‹ khÃ³a"), 403
+        return jsonify(error="Tài khoản đã bị khóa"), 403
     session.permanent = True
     session["uid"] = row["id"]
     return jsonify(user=user_json(row))
@@ -477,13 +477,13 @@ def oauth_start(provider):
     if provider == "facebook" and FB_ID:
         q = urllib.parse.urlencode({"client_id": FB_ID, "redirect_uri": cb, "state": state, "scope": "email,public_profile"})
         return redirect("https://www.facebook.com/v19.0/dialog/oauth?" + q)
-    return redirect("/#/login?err=" + urllib.parse.quote(f"ChÆ°a cáº¥u hÃ¬nh Ä‘Äƒng nháº­p {provider}. Xem README."))
+    return redirect("/#/login?err=" + urllib.parse.quote(f"Chưa cấu hình đăng nhập {provider}. Xem README."))
 
 
 @app.get("/auth/<provider>/callback")
 def oauth_cb(provider):
     if request.args.get("state") != session.pop("oauth_state", None) or not request.args.get("code"):
-        return redirect("/#/login?err=" + urllib.parse.quote("ÄÄƒng nháº­p tháº¥t báº¡i"))
+        return redirect("/#/login?err=" + urllib.parse.quote("Đăng nhập thất bại"))
     cb = f"{base_url()}/auth/{provider}/callback"
     try:
         if provider == "google":
@@ -503,7 +503,7 @@ def oauth_cb(provider):
         else:
             abort(404)
     except Exception:
-        return redirect("/#/login?err=" + urllib.parse.quote("ÄÄƒng nháº­p tháº¥t báº¡i"))
+        return redirect("/#/login?err=" + urllib.parse.quote("Đăng nhập thất bại"))
     return redirect("/#/")
 
 
@@ -736,7 +736,7 @@ def search():
 
 
 def wiki_bio(name):
-    pat = re.compile(r"singer|rapper|band|musician|composer|producer|dj\b|ca sÄ©|nháº¡c sÄ©|ban nháº¡c|nghá»‡ sÄ©|nhÃ  sáº£n xuáº¥t|rap|group|nhÃ³m nháº¡c", re.I)
+    pat = re.compile(r"singer|rapper|band|musician|composer|producer|dj\b|ca sĩ|nhạc sĩ|ban nhạc|nghệ sĩ|nhà sản xuất|rap|group|nhóm nhạc", re.I)
     for lang in ("vi", "en"):
         for title in (name, f"{name} (singer)", f"{name} (band)", f"{name} (rapper)"):
             if lang == "vi" and title != name:
@@ -889,7 +889,7 @@ def safe_download(url, dest, limit=MAX_UPLOAD):
     for _ in range(6):
         p = urllib.parse.urlparse(url)
         if p.scheme not in ("http", "https") or not p.hostname or not host_is_public(p.hostname):
-            raise ValueError("URL khÃ´ng há»£p lá»‡")
+            raise ValueError("URL không hợp lệ")
         r = requests.get(url, headers=UA, stream=True, timeout=20, allow_redirects=False)
         if r.status_code in (301, 302, 303, 307, 308):
             url = urllib.parse.urljoin(url, r.headers.get("Location", ""))
@@ -900,10 +900,10 @@ def safe_download(url, dest, limit=MAX_UPLOAD):
             for chunk in r.iter_content(65536):
                 size += len(chunk)
                 if size > limit:
-                    raise ValueError("File quÃ¡ lá»›n")
+                    raise ValueError("File quá lớn")
                 f.write(chunk)
         return
-    raise ValueError("QuÃ¡ nhiá»u chuyá»ƒn hÆ°á»›ng")
+    raise ValueError("Quá nhiều chuyển hướng")
 
 
 def ffmpeg(*args):
@@ -935,7 +935,7 @@ def run_job(job_id, src):
         j["status"] = "done"
     except Exception as e:  # noqa
         j["status"] = "error"
-        j["error"] = "KhÃ´ng tÃ¡ch Ä‘Æ°á»£c file nÃ y (" + type(e).__name__ + ")"
+        j["error"] = "Không tách được file này (" + type(e).__name__ + ")"
 
 
 def start_job(src_path_writer, label):
@@ -951,7 +951,7 @@ def start_job(src_path_writer, label):
             src_path_writer(src)
             run_job(job_id, src)
         except Exception as e:  # noqa
-            JOBS[job_id].update(status="error", error="KhÃ´ng láº¥y Ä‘Æ°á»£c nháº¡c: " + str(e)[:120])
+            JOBS[job_id].update(status="error", error="Không lấy được nhạc: " + str(e)[:120])
 
     threading.Thread(target=work, daemon=True).start()
     return job_id
@@ -961,7 +961,7 @@ def start_job(src_path_writer, label):
 def karaoke_upload():
     f = request.files.get("file")
     if not f or not f.filename.lower().endswith(ALLOWED_AUDIO):
-        return jsonify(error="HÃ£y chá»n file Ã¢m thanh (mp3, wav, m4a, flac, oggâ€¦)"), 400
+        return jsonify(error="Hãy chọn file âm thanh (mp3, wav, m4a, flac, ogg…)"), 400
     tmp = KDIR / (uuid.uuid4().hex + ".upload")
     f.save(tmp)
     jid = start_job(lambda dest: tmp.replace(dest), f.filename)
@@ -973,7 +973,7 @@ def karaoke_from_track():
     d = request.get_json(force=True, silent=True) or {}
     url = d.get("url") or ""
     if not url.startswith(("http://", "https://")):
-        return jsonify(error="Thiáº¿u URL nháº¡c"), 400
+        return jsonify(error="Thiếu URL nhạc"), 400
     # cache theo URL de khong tach lai
     for jid, j in JOBS.items():
         if j.get("src_url") == url and j["status"] in ("done", "downloading", "separating", "queued"):
@@ -1308,7 +1308,7 @@ def admin_user_activity(user_id):
     need_admin()
     u = db().execute("SELECT id, name, email, provider, created, role, is_active FROM users WHERE id=?", (user_id,)).fetchone()
     if not u:
-        return jsonify(error="KhÃ´ng tÃ¬m tháº¥y ngÆ°á»i dÃ¹ng"), 404
+        return jsonify(error="Không tìm thấy người dùng"), 404
     q = lambda sql: _rows(sql, (user_id,))  # noqa: E731
     pr = db().execute("SELECT genres, artists FROM prefs WHERE user_id=?", (user_id,)).fetchone()
     hours = [0] * 24
@@ -1486,12 +1486,18 @@ def manifest():
 
 @app.errorhandler(401)
 def e401(_):
-    return jsonify(error="Cáº§n Ä‘Äƒng nháº­p"), 401
+    return jsonify(error="Cần đăng nhập"), 401
 
 
 @app.errorhandler(413)
 def e413(_):
-    return jsonify(error="File quÃ¡ lá»›n (tá»‘i Ä‘a 80MB)"), 413
+    return jsonify(error="File quá lớn (tối đa 80MB)"), 413
+
+
+
+# SoundWave Plus APIs
+import plus
+plus.register(app, globals())
 
 
 if __name__ == "__main__":

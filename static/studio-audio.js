@@ -16,7 +16,7 @@ let _loaded = false;
 async function audLoadAll() {
   if (_loaded) return; _loaded = true;
   try { const recs = await IDB.all(), c = stEnsure(); for (const r of recs) { if (AUD[r.id]) continue; try { const buf = await c.decodeAudioData(r.wav.slice(0)); AUD[r.id] = { id: r.id, name: r.name, a: aFromBuf(buf), buf, hist: [] }; } catch { } } } catch { }
-  if ($('#pl-lane')) stPlaylist(); if (STU.low === 'audio' && $('#ae-list')) { aedList(); aedMain(); } if (STU.low === 'mixer') stLow();
+  if ($('#pl-sc')) { stPlaylist(); stBrowser(); } if (STU.low === 'audio' && $('#ae-list')) { aedList(); aedMain(); } if (STU.low === 'mixer') stLow();
 }
 async function stImportFiles(files) {
   let last = null, midi = null;
@@ -26,7 +26,7 @@ async function stImportFiles(files) {
       if (/\.(mid|midi)$/.test(n)) {
         const P = STU.proj, m = parseMidi(await f.arrayBuffer()), empty = !P.channels.some(c => c.pats.some(a => a.some(v => v && (v.p || v > 0))));
         const info = midiToProject(m, P); if (!info.added) { toast('File MIDI không có nốt nào'); continue; }
-        if (empty) { P.playlist = Array.from({ length: Math.max(8, Math.min(16, info.blocks)) }, (_, i) => i < info.blocks ? i + 1 : 0); P.bpm = Math.max(40, Math.min(220, info.bpm)); P.name = f.name.replace(/\.[^.]+$/, '').slice(0, 40); }
+        if (empty) { P.arr = arrFrom(P, Array.from({ length: info.blocks }, (_, i) => i + 1), true); P.bpm = Math.max(40, Math.min(220, info.bpm)); P.name = f.name.replace(/\.[^.]+$/, '').slice(0, 40); }
         else if (confirm(`Dùng BPM ${info.bpm} của file MIDI cho dự án? (hiện tại ${P.bpm})`)) P.bpm = Math.max(40, Math.min(220, info.bpm));
         P.curPat = 0; STU.sel = P.channels.length - info.added; midi = info; stAuto();
       } else if (/\.(json|swproj)$/.test(n)) { const j = stFix(JSON.parse(await f.text())); if (!j) throw new Error('File dự án không hợp lệ'); stStop(); STU.proj = j; STU.sel = 0; stAuto(); stView(true); toast('Đã mở dự án'); return; }
@@ -38,7 +38,7 @@ async function stImportFiles(files) {
       }
     } catch (e) { toast(`Không nhập được “${f.name}”: ${e.message || 'định dạng không hỗ trợ'}`); }
   }
-  if (midi) { stView(true); toast(`Đã nhập ${midi.added} kênh từ MIDI (${midi.blocks} khối)${midi.cut ? ' — chỉ lấy ' + NPAT * 2 + ' ô nhịp đầu' : ''}${midi.skipped ? ' — bỏ ' + midi.skipped + ' kênh vì đủ 14 kênh' : ''}`); }
+  if (midi) { stView(true); toast(`Đã nhập ${midi.added} kênh từ MIDI (${midi.blocks} khối)${midi.cut ? ' — chỉ lấy ' + NPAT * 2 + ' ô nhịp đầu' : ''}${midi.skipped ? ' — bỏ ' + midi.skipped + ' kênh vì đủ ' + MAXCH + ' kênh' : ''}`); }
   if (last) { AED.sel = last; AED.s = AED.e = null; AED.zoom = 1; AED.off = 0; STU.low = 'audio'; stLow(); stPlaylist(); toast('Đã nhập file — chỉnh sửa ở tab Audio'); }
 }
 
@@ -119,8 +119,8 @@ async function aedOp(op) {
   if (op === 'bpm') { toast('Đang dò BPM…'); await new Promise(r => setTimeout(r, 20)); const b = detectBPM(a); $('#ae-bpm').textContent = b + ' BPM'; $('#ae-ob').value = Math.round(b * 10) / 10; return; }
   if (op === 'undo') { if (!f.hist.length) return toast('Không còn gì để hoàn tác'); f.a = f.hist.pop(); f.buf = makeBuf(f.a); AED.s = AED.e = null; return aedAfter(f); }
   if (op === 'rename') { const v = prompt('Tên file', f.name); if (v && v.trim()) { f.name = v.trim().slice(0, 40); audPersist(f); aedList(); stPlaylist(); } return; }
-  if (op === 'clip') { const P = STU.proj; P.clips = P.clips || []; P.clips.push({ id: 'k' + Date.now().toString(36), file: f.id, start: 0, gain: 1, fi: 0, fo: 0 }); stAuto(); stPlaylist(); return toast('Đã thêm vào Playlist (làn Audio) — kéo để đặt vị trí'); }
-  if (op === 'smp') { if (STU.proj.channels.length >= 14) return toast('Tối đa 14 kênh'); const c = mkChan('sample', f.name.slice(0, 14), { vol: .8 }); c.file = f.id; STU.proj.channels.push(c); STU.sel = STU.proj.channels.length - 1; stAuto(); stRack(); return toast('Đã tạo kênh Sample — bấm các ô trong Channel Rack để chạy file theo nhịp'); }
+  if (op === 'clip') { const P = STU.proj; P.clips = P.clips || []; P.clips.push({ id: 'k' + Date.now().toString(36), file: f.id, tr: stFreeTrack(), start: 0, gain: 1, fi: 0, fo: 0 }); stAuto(); stPlaylist(); return toast('Đã thêm vào Playlist — kéo clip để đặt vị trí'); }
+  if (op === 'smp') { if (STU.proj.channels.length >= MAXCH) return toast(`Tối đa ${MAXCH} kênh`); const c = mkChan('sample', f.name.slice(0, 14), { vol: .8 }); c.file = f.id; STU.proj.channels.push(c); STU.sel = STU.proj.channels.length - 1; stAuto(); stRack(); return toast('Đã tạo kênh Sample — bấm các ô trong Channel Rack để chạy file theo nhịp'); }
   if (op === 'exp-wav' || op === 'exp-mp3') { const seg = makeBuf(aSlice(a, s, e)); try { if (op === 'exp-mp3') { toast('Đang mã hoá MP3…'); stDownload(await mp3Blob(seg), stSafe(f.name) + '.mp3'); } else stDownload(wavBlob(seg), stSafe(f.name) + '.wav'); } catch (er) { stDownload(wavBlob(seg), stSafe(f.name) + '.wav'); toast((er.message || 'Lỗi MP3') + ' — đã xuất WAV'); } return; }
   const needSel = ['trim', 'del', 'sil']; if (needSel.includes(op) && !has) return toast('Hãy kéo chọn một vùng trên sóng nhạc trước');
   toast('Đang xử lý…'); await new Promise(r => setTimeout(r, 20)); let next = null;
@@ -141,14 +141,9 @@ async function aedOp(op) {
 function aedAfter(f) { audPersist(f); aedList(); AED.zoom = Math.max(1, AED.zoom); aedDraw(); stPlaylist(); const t = $('#ae-time'); if (t) t.textContent = `0:00.0 / ${fmtT(f.buf.duration)}`; toast('Đã áp dụng'); }
 
 /* ---- clip tren Playlist ---- */
-function stClipDown(e) {
-  const k = e.target.closest('.pl-clip'); if (!k || e.button === 2) return; const P = STU.proj, cl = P.clips[+k.dataset.k], lane = $('#pl-lane'), total = P.playlist.length * STEPS, W = lane.clientWidth, x0 = e.clientX, s0 = cl.start;
-  k.setPointerCapture(e.pointerId); const mv = ev => { const s = Math.max(0, Math.round((s0 + (ev.clientX - x0) / W * total) / (ev.shiftKey ? 1 : 4)) * (ev.shiftKey ? 1 : 4)); cl.start = s; k.style.left = s / total * 100 + '%'; };
-  const up = () => { k.removeEventListener('pointermove', mv); k.removeEventListener('pointerup', up); stAuto(); }; k.addEventListener('pointermove', mv); k.addEventListener('pointerup', up);
-}
 function stClipMenu(i, x, y) {
   const P = STU.proj, cl = P.clips[i], num = (q, v, lo, hi) => { const r = prompt(q, v); if (r == null) return null; const n = parseFloat(r); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
-  popMenu(x, y, [{ ic: '🔊', t: `Âm lượng clip (${Math.round(cl.gain * 100)}%)…`, fn: () => { const v = num('Âm lượng (%)', Math.round(cl.gain * 100), 0, 200); if (v != null) { cl.gain = v / 100; stAuto(); } } },
+  popMenu(x, y, [{ ic: '⧉', t: 'Nhân đôi clip', fn: () => { P.clips.push({ ...cl, id: 'k' + Date.now().toString(36), start: cl.start + Math.ceil(clipSteps(P, cl) / 4) * 4 }); stAuto(); stPlaylist(); } }, { ic: '🔊', t: `Âm lượng clip (${Math.round(cl.gain * 100)}%)…`, fn: () => { const v = num('Âm lượng (%)', Math.round(cl.gain * 100), 0, 200); if (v != null) { cl.gain = v / 100; stAuto(); } } },
     { ic: '↗', t: `Fade in (${cl.fi || 0}s)…`, fn: () => { const v = num('Fade in (giây)', cl.fi || 0, 0, 30); if (v != null) { cl.fi = v; stAuto(); } } },
     { ic: '↘', t: `Fade out (${cl.fo || 0}s)…`, fn: () => { const v = num('Fade out (giây)', cl.fo || 0, 0, 30); if (v != null) { cl.fo = v; stAuto(); } } },
     { ic: '✂', t: 'Mở trong trình chỉnh sửa', fn: () => { AED.sel = cl.file; STU.low = 'audio'; stLow(); } }, '-',
