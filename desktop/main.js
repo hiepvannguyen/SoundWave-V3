@@ -5,7 +5,7 @@ const { app, BrowserWindow, ipcMain, shell, Tray, Menu, globalShortcut, nativeIm
 const path = require('path');
 const fs = require('fs');
 
-const SITE = process.env.SOUNDWAVE_URL || 'http://localhost:5000';
+const SITE = process.env.SOUNDWAVE_URL || 'https://soundwave-v3.onrender.com';
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null, tray = null, quitting = false, saved = null;
@@ -22,6 +22,16 @@ function createWindow() {
   // Google chặn đăng nhập từ trình duyệt nhúng có chữ "Electron" trong user-agent
   win.webContents.setUserAgent(win.webContents.getUserAgent().replace(/\sElectron\/[\d.]+/, '').replace(/\ssoundwave-desktop\/[\d.]+/i, ''));
   win.loadURL(SITE);
+
+win.webContents.openDevTools({ mode: 'detach' });
+
+win.webContents.on('did-fail-load', (_event, code, description, url) => {
+  console.error('[LOAD ERROR]', code, description, url);
+});
+
+win.webContents.on('console-message', (_event, details) => {
+  console.log('[BROWSER]', details.message);
+});
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.on('close', e => { if (!quitting && tray) { e.preventDefault(); win.hide(); } });   // đóng cửa sổ = thu xuống khay, nhạc vẫn phát
